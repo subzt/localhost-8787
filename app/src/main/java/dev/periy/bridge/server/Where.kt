@@ -144,7 +144,15 @@ class Where(
     fun allowedAlways(): Boolean = allowed() && (Build.VERSION.SDK_INT < 29 ||
         app.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED)
 
-    private val listener = LocationListener { took(it) }
+    // Every method spelled out: before Android 11 these three have no default, and Android 6 to 10
+    // crash calling one a lambda listener left out.
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(location: android.location.Location) = took(location)
+        @Deprecated("Deprecated in Android")
+        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+    }
 
     /** Starts listening, once location is allowed; called again when it is. */
     fun start() {

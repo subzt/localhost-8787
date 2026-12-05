@@ -274,6 +274,13 @@ class BridgeServer(
 
     fun start() {
         if (engine != null) return
+        // Ktor reports a port it cannot open on a background thread, which ends the app. A copy
+        // being replaced (an update, a restart) can hold the port for a moment: wait for it,
+        // and should it stay taken, stay off rather than crash.
+        if (!portFree(config.port)) {
+            Log.w(TAG, "Port ${config.port} is in use; not starting")
+            return
+        }
         storage.refresh()
         tus.sweep()
 
@@ -305,6 +312,18 @@ class BridgeServer(
         beacon.start()
         Monitor.start(ctx)
         Log.i(TAG, "Listening on :${config.port}")
+    }
+
+    /** Whether [port] can be listened on, trying for up to about three seconds. */
+    private fun portFree(port: Int): Boolean {
+        repeat(12) { attempt ->
+            val ok = runCatching {
+                java.net.ServerSocket().use { s -> s.reuseAddress = true; s.bind(java.net.InetSocketAddress(port)) }
+            }.isSuccess
+            if (ok) return true
+            if (attempt < 11) Thread.sleep(250)
+        }
+        return false
     }
 
     fun stop() {
