@@ -468,12 +468,6 @@ private fun BlazeItUi(vm: MainViewModel) {
             else -> goTo(pageOfPill(i))
         }
     }
-    LaunchedEffect(shelf.showing) {
-        if (shelf.showing && dev.periy.bridge.music.NamidaMusic.enabled) {
-            shelf.showing = false
-            dev.periy.bridge.music.NamidaMusic.open(ctx)
-        }
-    }
     // Location, asked for once on the first start (then all the time, as Android has it asked
     // separately), so this phone is on the map from the beginning.
     val askAlways = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -657,7 +651,7 @@ private fun BlazeItUi(vm: MainViewModel) {
     val imeUp = WindowInsets.isImeVisible
     // The tabs float along the bottom; every page leaves room under it for them, and for the
     // mini player over them while music is queued.
-    val hasPlayer = !dev.periy.bridge.music.NamidaMusic.enabled && now.current != null && !showOem && !imeUp
+    val hasPlayer = now.current != null && !showOem && !imeUp
     val underBar = (if (imeUp) 0.dp else TabsHeight + bottomInset) + if (hasPlayer) MiniRoom else 0.dp
     // Room for the monitor pill, so by default it covers nothing.
     val monitorRoom = if (showMonitor) 48.dp else 0.dp
@@ -780,7 +774,7 @@ private fun BlazeItUi(vm: MainViewModel) {
 
         // Music, full screen over the app: Albums, Songs and Favourites.
         androidx.compose.animation.AnimatedVisibility(
-            shelf.showing && !showOem && !dev.periy.bridge.music.NamidaMusic.enabled,
+            shelf.showing && !showOem,
             enter = androidx.compose.animation.fadeIn(tween(240)) + androidx.compose.animation.scaleIn(tween(340, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)), initialScale = 0.94f),
             exit = androidx.compose.animation.fadeOut(tween(200)) + androidx.compose.animation.scaleOut(tween(240), targetScale = 0.96f),
         ) {

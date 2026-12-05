@@ -18,17 +18,12 @@ android {
         targetSdk = 36
         // WebRTC carries native code for each kind of processor; only 64-bit ARM, which every
         // phone this app is for has, keeps the app about 10 MB larger instead of 40.
-        ndk { abiFilters += if (providers.gradleProperty("namidaPreview").orNull == "true")
-            listOf("x86_64") else listOf("arm64-v8a") }
+        ndk { abiFilters += listOf("arm64-v8a") }
         versionCode = 45
         versionName = "3.0.5"
 
         // Default listen port.
         buildConfigField("int", "DEFAULT_PORT", "8787")
-        buildConfigField("boolean", "NAMIDA_ENABLED", (providers.gradleProperty("namida").orNull == "true").toString())
-        if (providers.gradleProperty("namida").orNull == "true") {
-            testInstrumentationRunner = "dev.periy.bridge.NamidaPreviewInstrumentation"
-        }
     }
 
     buildTypes {
@@ -77,13 +72,6 @@ android {
     }
 
     packaging {
-        jniLibs {
-            if (providers.gradleProperty("namida").orNull == "true") {
-                // Namida's generated assets provide the NDK 28 runtime first.
-                // The build script verifies its ELF build ID after packaging.
-                pickFirsts += "**/libc++_shared.so"
-            }
-        }
         resources {
             excludes += setOf(
                 "/META-INF/{AL2.0,LGPL2.1}",
@@ -96,10 +84,8 @@ android {
 }
 
 dependencies {
-    if (providers.gradleProperty("namida").orNull == "true") implementation(project(":namida"))
     testImplementation("junit:junit:4.13.2")
-    coreLibraryDesugaring(if (providers.gradleProperty("namida").orNull == "true")
-        "com.android.tools:desugar_jdk_libs_nio:2.1.4" else "com.android.tools:desugar_jdk_libs:2.1.5")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 
     implementation(libs.androidx.core.ktx)
     // Photos sent in messages are turned upright from their EXIF orientation.

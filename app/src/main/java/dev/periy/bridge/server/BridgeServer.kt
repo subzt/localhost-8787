@@ -421,57 +421,6 @@ class BridgeServer(
             call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
             call.respondBytes(bytes, ContentType.Image.JPEG)
         }
-        // The normal session middleware protects these routes too. No
-        // reflection names, credentials or arbitrary file operations are accepted.
-        get("/api/music/native") {
-            call.response.header(HttpHeaders.CacheControl, "no-store")
-            val catalog = withContext(Dispatchers.IO) { music.pathCatalog() + videos.catalog() }
-            val result = dev.periy.bridge.music.NamidaMusic.request(ctx, "snapshot", mapOf("catalog" to catalog,
-                "full" to (call.request.queryParameters["full"] != "0")))
-            result.fold(
-                onSuccess = { call.respondPacked(it.toByteArray(), ContentType.Application.Json) },
-                onFailure = { call.respond(HttpStatusCode.ServiceUnavailable, ApiResult(false, it.message ?: "Music is not ready")) },
-            )
-        }
-        post("/api/music/native/{command}") {
-            call.response.header(HttpHeaders.CacheControl, "no-store")
-            val command = call.parameters["command"].orEmpty()
-            if (command !in setOf("setting", "playlist", "favourite", "transport", "playItems", "trackStats", "listen", "rescan", "smart", "equalizer", "sleep", "openSettings")) {
-                call.respond(HttpStatusCode.BadRequest, ApiResult(false, "Unknown music action")); return@post
-            }
-            if (call.request.header(HttpHeaders.ContentType)?.substringBefore(';')?.trim() != "application/json") {
-                call.respond(HttpStatusCode.UnsupportedMediaType, ApiResult(false, "Send a JSON music action")); return@post
-            }
-            // Bound the actual body, including requests without Content-Length.
-            val bytes = call.receiveStream().use { stream ->
-                val buffer = ByteArray(256 * 1024 + 1)
-                var used = 0
-                while (used < buffer.size) {
-                    val count = stream.read(buffer, used, buffer.size - used)
-                    if (count < 0) break
-                    used += count
-                }
-                buffer.copyOf(used)
-            }
-            if (bytes.size > 256 * 1024) {
-                call.respond(HttpStatusCode.PayloadTooLarge, ApiResult(false, "Music action is too large")); return@post
-            }
-            val body = runCatching { org.json.JSONObject(bytes.toString(Charsets.UTF_8)) }.getOrNull()
-            if (body == null) { call.respond(HttpStatusCode.BadRequest, ApiResult(false, "Invalid music action")); return@post }
-            fun plain(value: Any?): Any? = when (value) {
-                org.json.JSONObject.NULL, null -> null
-                is org.json.JSONArray -> (0 until value.length()).map { plain(value.get(it)) }
-                is org.json.JSONObject -> value.keys().asSequence().associateWith { plain(value.get(it)) }
-                else -> value
-            }
-            @Suppress("UNCHECKED_CAST")
-            val args = (plain(body) as Map<String, Any?>) + ("catalog" to withContext(Dispatchers.IO) { music.pathCatalog() + videos.catalog() })
-            val result = dev.periy.bridge.music.NamidaMusic.request(ctx, command, args)
-            result.fold(
-                onSuccess = { call.respondText(it, ContentType.Application.Json) },
-                onFailure = { call.respond(HttpStatusCode.BadRequest, ApiResult(false, it.message ?: "Music action failed")) },
-            )
-        }
         get("/api/music") {
             val refresh = call.request.queryParameters["refresh"] == "1"
             val bytes = withContext(Dispatchers.IO) {
@@ -634,13 +583,6 @@ class BridgeServer(
         // The songs with a heart: the same on the phone's player and every page's.
         get("/api/music/favourites") {
             call.response.header(HttpHeaders.CacheControl, "no-store")
-            if (dev.periy.bridge.music.NamidaMusic.enabled) {
-                val result = dev.periy.bridge.music.NamidaMusic.request(ctx, "favourites",
-                    mapOf("catalog" to withContext(Dispatchers.IO) { music.pathCatalog() }))
-                result.fold(onSuccess = { call.respondText(it, ContentType.Application.Json) },
-                    onFailure = { call.respond(HttpStatusCode.ServiceUnavailable, ApiResult(false, "Open Music on the phone to connect favourites")) })
-                return@get
-            }
             call.respondBytes(favourites.json().toByteArray(), ContentType.Application.Json)
         }
         post("/api/music/favourites/{id}") {
@@ -648,18 +590,6 @@ class BridgeServer(
             val on = runCatching { call.receive<FavouriteDto>().on }.getOrNull()
             if (id == null || on == null) {
                 call.respond(HttpStatusCode.BadRequest, ApiResult(false, "Which song, and heart or not"))
-                return@post
-            }
-            if (dev.periy.bridge.music.NamidaMusic.enabled) {
-                val catalog = withContext(Dispatchers.IO) { music.pathCatalog() }
-                val changed = dev.periy.bridge.music.NamidaMusic.command(ctx, "favourite", mapOf("catalog" to catalog,
-                    "ids" to listOf(id.toString()), "on" to on))
-                if (changed.isFailure) {
-                    call.respond(HttpStatusCode.BadRequest, ApiResult(false, changed.exceptionOrNull()?.message ?: "Could not save favourite")); return@post
-                }
-                val result = dev.periy.bridge.music.NamidaMusic.request(ctx, "favourites", mapOf("catalog" to catalog))
-                result.fold(onSuccess = { call.respondText(it, ContentType.Application.Json) },
-                    onFailure = { call.respond(HttpStatusCode.ServiceUnavailable, ApiResult(false, "Could not read favourites")) })
                 return@post
             }
             favourites.set(id, on)
@@ -2434,16 +2364,7 @@ class BridgeServer(
             if (Handoff.wasConfirmed(handoffId, me.id)) { call.respond(ApiResult(true)); return@post }
             val offer = Handoff.claimedOffer(handoffId, me.id)
             if (offer != null) {
-                if (offer.source == null && dev.periy.bridge.music.NamidaMusic.enabled) {
-                    val path = withContext(Dispatchers.IO) { offer.ids.getOrNull(offer.index)?.let { music.path(it) } }
-                    if (path == null) { call.respond(HttpStatusCode.Conflict, ApiResult(false, "The source song is no longer available")); return@post }
-                    val result = dev.periy.bridge.music.NamidaMusic.command(ctx, "pause", mapOf("expectedPath" to path,
-                        "continuationId" to offer.id, "deviceName" to displayName(me)))
-                    if (result.isFailure) {
-                        call.respond(HttpStatusCode.Conflict, ApiResult(false, result.exceptionOrNull()?.message ?: "Music could not pause"))
-                        return@post
-                    }
-                } else if (offer.source == null) withContext(Dispatchers.Main) { player.pause() }
+                if (offer.source == null) withContext(Dispatchers.Main) { player.pause() }
                 Handoff.confirm(handoffId, me.id)
             }
             call.respond(if (offer != null) HttpStatusCode.OK else HttpStatusCode.Conflict,
@@ -2460,25 +2381,6 @@ class BridgeServer(
                 call.respond(HttpStatusCode.BadRequest, ApiResult(false, "Some songs are no longer available on the phone")); return@post
             }
             val index = m.index
-            if (dev.periy.bridge.music.NamidaMusic.enabled) {
-                if (tracks.size != m.ids.size || tracks.size > 10000) {
-                    call.respond(HttpStatusCode.BadRequest, ApiResult(false, "Some songs are no longer available on the phone"))
-                    return@post
-                }
-                val paths = withContext(Dispatchers.IO) { tracks.map { music.path(it.id) } }
-                if (paths.any { it == null }) {
-                    call.respond(HttpStatusCode.Conflict, ApiResult(false, "A song is no longer available on the phone"))
-                    return@post
-                }
-                val result = dev.periy.bridge.music.NamidaMusic.command(ctx, "play", mapOf(
-                    "paths" to paths.filterNotNull(), "index" to index,
-                    "positionMs" to m.posMs.coerceAtLeast(0) + if (m.playing) (System.currentTimeMillis() - m.at).coerceIn(0, 10_000) else 0
-                ))
-                call.respond(if (result.isSuccess) HttpStatusCode.OK else HttpStatusCode.Conflict,
-                    ApiResult(result.isSuccess, if (result.isSuccess) "Playing on " + peers.deviceName()
-                        else result.exceptionOrNull()?.message ?: "Music handoff failed"))
-                return@post
-            }
             withContext(Dispatchers.Main) {
                 val player = ctx.container.player
                 player.play(tracks, index)

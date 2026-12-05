@@ -9,8 +9,6 @@
 name: Test APK
 
 on:
-  push:
-    branches: [claude/music-player-namida-327cnw]
   workflow_dispatch:
 
 permissions:
