@@ -339,9 +339,8 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.playingCard(nc: NamidaColor
     if (f <= 0f) return
     val at = androidx.compose.ui.geometry.Offset(inset, top)
     val sz = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * top)
-    val r = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+    val r = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
     drawRoundRect(nc.cardColor.copy(alpha = f), at, sz, r)
-    drawRoundRect(nc.onSurface.copy(alpha = 0.14f * f), at, sz, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
 }
 
 /** How high the bars stand while paused: three heights, so they never read as "···". */

@@ -37,6 +37,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -52,7 +53,7 @@ import kotlin.math.min
  * code is used.
  */
 @Immutable
-class NamidaColors(
+data class NamidaColors(
     val dark: Boolean,
     /** The song's colour as it came from the cover. */
     val tint: Color,
@@ -143,8 +144,54 @@ fun rememberCleanColors(): NamidaColors {
     return androidx.compose.runtime.remember(accent, base.dark) { cleanColors(base.dark, accent) }
 }
 
-/** The music screens' type: the phone's own (Roboto, or the maker's), as the page uses the computer's. */
-val MusicType: androidx.compose.ui.text.font.FontFamily = androidx.compose.ui.text.font.FontFamily.Default
+/** The music section has its own voice; the rest of the app keeps its system typography. */
+val MusicType: androidx.compose.ui.text.font.FontFamily = LexendDeca
+
+/** A tonal surface family that preserves an artwork's hue instead of washing it into gray. */
+internal fun musicArtworkPalette(tint: Color, dark: Boolean): NamidaColors {
+    val (h, sourceSaturation, _) = hsl(tint)
+    val s = sourceSaturation.coerceIn(0f, 0.72f)
+    fun tone(chroma: Float, lightness: Float) = Color.hsl(h, s * chroma, lightness)
+    val canvas = tone(0.28f, if (dark) 0.095f else 0.93f)
+    val ink = tone(0.18f, if (dark) 0.94f else 0.12f)
+    var accent = tone(1f, if (dark) 0.77f else 0.36f)
+    repeat(12) {
+        val contrast = (max(accent.luminance(), canvas.luminance()) + 0.05f) / (min(accent.luminance(), canvas.luminance()) + 0.05f)
+        if (contrast < 4.5f) accent = lerp(accent, if (dark) Color.White else Color.Black, 0.12f)
+    }
+    val tonal = tone(0.65f, if (dark) 0.235f else 0.86f)
+    return namidaColors(tint, dark).copy(
+        main = accent, primary = accent, bg = canvas, appBar = canvas, bar = canvas,
+        cardColor = tone(0.3f, if (dark) 0.15f else 0.98f), dialog = tone(0.3f, if (dark) 0.15f else 0.98f),
+        secondaryContainer = tonal, onSecondaryContainer = ink, indicator = tonal,
+        onSurface = ink, icon = ink, large = ink, medium = ink,
+        small = tone(0.2f, if (dark) 0.73f else 0.39f),
+    )
+}
+
+/** Artwork supplies both action colors and, within Music, the surrounding tonal surfaces. */
+@Composable
+internal fun rememberArtworkColors(albumId: String, tintedSurface: Boolean = false): NamidaColors {
+    val base = rememberCleanColors()
+    val cover = rememberCover(albumId)
+    val tint = if (cover != null) Covers.tint(albumId) else null
+    val animated by androidx.compose.animation.animateColorAsState(tint ?: Color(0xFF7F8A95), tween(400), label = "artwork accent")
+    return remember(base, animated, tintedSurface) {
+        val art = musicArtworkPalette(animated, base.dark)
+        if (tintedSurface) art else base.copy(tint = animated, main = art.primary, primary = art.primary,
+            secondaryContainer = art.secondaryContainer, onSecondaryContainer = art.onSecondaryContainer,
+            cardColor = lerp(base.cardColor, art.secondaryContainer, 0.4f), indicator = art.indicator)
+    }
+}
+
+/** Restrained geometry shared by the music surfaces. Artist portraits and transport hit areas stay circular. */
+internal object MusicShape {
+    val Cover = 4.dp
+    val Thumb = 3.dp
+    val Control = RoundedCornerShape(6.dp)
+    val Row = RoundedCornerShape(4.dp)
+    val Panel = RoundedCornerShape(10.dp)
+}
 
 val LocalNamida = staticCompositionLocalOf { namidaColors(NamidaDefaultColour, dark = true) }
 
@@ -170,8 +217,8 @@ object Nm {
     val c: NamidaColors @Composable @ReadOnlyComposable get() = LocalNamida.current
     /** Namida's displayLarge: 17, bold. */
     val large: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Bold, fontSize = 17.nsp, color = LocalNamida.current.large)
-    /** Namida's displayMedium: 15, semibold. */
-    val medium: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.SemiBold, fontSize = 15.nsp, color = LocalNamida.current.medium)
+    /** Standard labels use medium weight; headings and current tracks carry the stronger emphasis. */
+    val medium: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Medium, fontSize = 15.nsp, color = LocalNamida.current.medium)
     /** Namida's displaySmall: 13, regular. */
     val small: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Normal, fontSize = 13.nsp, color = LocalNamida.current.small)
 }
@@ -200,12 +247,11 @@ private fun hsl(c: Color): Triple<Float, Float, Float> {
 @Composable
 internal fun NamidaButton(text: String?, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val nc = Nm.c
-    val wash = nc.primary.copy(alpha = 0.3f)
     val fg = nc.primary.copy(alpha = 120 / 255f).compositeOver(nc.onSurface).copy(alpha = 0.85f)
-    val shape = RoundedCornerShape(20.dp)
+    val shape = MusicShape.Control
     val wordsOnly = text != null && icon == null
     Row(
-        modifier.heightIn(min = 36.dp).clip(shape).background(wash.copy(alpha = 0.3f * 0.2f)).border(0.5.dp, wash.copy(alpha = 0.3f * 0.6f), shape)
+        modifier.heightIn(min = 48.dp).clip(shape).background(nc.cardColor)
             .clickable(onClick = onClick)
             .padding(
                 horizontal = if (wordsOnly) 30.dp else if (text != null) 18.dp else 16.dp,

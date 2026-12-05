@@ -262,8 +262,8 @@ private fun Line(
             // The line being sung a little larger than the rest, growing from its left edge.
             scaleX = grow; scaleY = grow
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-        }.then(if (soft > 0.05.dp) Modifier.blur(soft, BlurredEdgeTreatment.Unbounded) else Modifier).padding(horizontal = 14.dp, vertical = 4.dp).clip(RoundedCornerShape(12.dp))
-        else Modifier.padding(horizontal = 8.dp, vertical = 2.dp).clip(RoundedCornerShape(8.dp)))
+        }.then(if (soft > 0.05.dp) Modifier.blur(soft, BlurredEdgeTreatment.Unbounded) else Modifier).padding(horizontal = 14.dp, vertical = 4.dp).clip(MusicShape.Control)
+        else Modifier.padding(horizontal = 8.dp, vertical = 2.dp).clip(MusicShape.Row))
             .background(bg)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = if (full) 10.dp else 8.dp),
@@ -356,7 +356,21 @@ private fun SungWords(line: LyricLine, style: TextStyle, base: Color, dim: Color
     }
     // Sung: white with a little of the song's colour; the flash as a letter catches: white.
     val sung = lerp(base, hot, 0.22f)
-    FlowRow {
+    BoxWithConstraints {
+    val available = with(density) { maxWidth.toPx() }
+    val hasWideWord = remember(words, style, available) {
+        words.any { measurer.measure(it.joinToString("") { part -> part.w.trim() }, style, softWrap = false, maxLines = 1).size.width > available }
+    }
+    if (hasWideWord) {
+        // Keep oversized words readable at large font sizes; Compose wraps their glyphs.
+        val position by remember(line) { derivedStateOf { tick.value; state.value.positionNow() } }
+        Text(buildAnnotatedString {
+            line.words.forEach { word ->
+                val progress = ((position - word.t).toFloat() / (word.e - word.t).coerceAtLeast(1)).coerceIn(0f, 1f)
+                withStyle(SpanStyle(color = lerp(dim, base, progress))) { append(word.w) }
+            }
+        }, style = style, softWrap = true)
+    } else FlowRow {
         words.forEachIndexed { wi, pieces ->
             if (wi > 0) Spacer(Modifier.width(space))
             val text = pieces.joinToString("") { it.w.trim() }
@@ -392,6 +406,7 @@ private fun SungWords(line: LyricLine, style: TextStyle, base: Color, dim: Color
                     },
             )
         }
+    }
     }
 }
 

@@ -22,6 +22,8 @@ import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.writer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.io.FileInputStream
@@ -163,7 +165,7 @@ fun prettyCredit(s: String, whole: Set<String> = emptySet()): String {
     }
 }
 
-private val ARTIST_LIST = Regex("""\s*(?:,|\+|/|;|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b)\s*""", RegexOption.IGNORE_CASE)
+private val ARTIST_LIST = Regex("""\s*(?:,|\+|/|;|\b(?:featuring|feat|ft|with)\b\.?)\s*""", RegexOption.IGNORE_CASE)
 private val ARTIST_AND = Regex("""\s*&\s*""")
 
 class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
@@ -190,6 +192,18 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
         EventBus.emit("artist", ArtistArt.key(name))
     }
     @Volatile private var allAsked = false
+    private val artistWarmupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val artistLookupEnabled = lookupOnline
+    val artistPictureChanges get() = artists.changes
+
+    @Synchronized
+    private fun warmArtistPictures() {
+        if (allAsked || !artistLookupEnabled()) return
+        allAsked = true
+        artistWarmupScope.launch {
+            runCatching { fetchAllArtistPictures() }.onFailure { allAsked = false }
+        }
+    }
 
     /**
      * Every artist in the library, as the Artists pages list them (each name on a song or as its
@@ -211,7 +225,7 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
                 t.albumId.toLongOrNull()?.let { ids.getOrPut(k) { LinkedHashSet() } += it }
             }
         }
-        return spell.map { (k, m) ->
+        return spell.entries.sortedByDescending { it.value.values.sum() }.map { (k, m) ->
             Triple(m.maxByOrNull { it.value }!!.key, albums[k]!!.entries.sortedByDescending { it.value }.map { it.key }, ids[k]?.toList().orEmpty())
         }
     }
@@ -223,10 +237,12 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
     fun fetchAllArtistPictures(recheck: Boolean = false): Int {
         allAsked = true
         var n = 0
-        artistsWithAlbums().forEach { (name, albums, covers) ->
+        val all = artistsWithAlbums()
+        all.forEach { (name, albums, covers) ->
             if (recheck) runCatching { artists.dropIfCover(name, covers) }
             if (!artists.has(name)) { artists.request(name, albums, covers); n++ }
         }
+        android.util.Log.i("ArtistArt", "Library photos: ${all.size - n} cached, $n missing")
         return n
     }
 
@@ -235,15 +251,15 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
      * in the background, through the artist's albums in the library).
      */
     fun artistPicture(name: String): ByteArray? {
-        // The first time any is asked for, the rest are fetched too, so the pages fill in without each being shown first.
-        if (!allAsked) runCatching { fetchAllArtistPictures() }
-        artists.cached(name)?.let { return it }
+        artists.cached(name)?.let { warmArtistPictures(); return it }
         val want = ArtistArt.key(name)
         val all = tracks()
         val whole = wholeActs(all)
         val mine = all.filter { t -> (artistParts(t.artist, whole) + artistParts(t.albumArtist, whole)).any { ArtistArt.key(it) == want } }
         val albums = mine.groupingBy { it.album }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
-        artists.request(name, albums, mine.mapNotNull { it.albumId.toLongOrNull() })
+        artists.request(name, albums, mine.mapNotNull { it.albumId.toLongOrNull() }, priority = true)
+        // Queue this visible artist before filling the background queue with the rest of the library.
+        warmArtistPictures()
         return null
     }
 
@@ -337,6 +353,25 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
         tracks().firstOrNull { it.id == id } ?: tracks(refresh = true).firstOrNull { it.id == id }
 
     fun uri(id: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+
+    /** Namida indexes physical file paths, while the browser identifies MediaStore rows. */
+    @Suppress("DEPRECATION")
+    fun path(id: Long): String? = resolver.query(uri(id), arrayOf(MediaStore.Audio.Media.DATA), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
+    }
+
+    /** One query joins the browser IDs to Namida's physical-path catalogue. */
+    @Suppress("DEPRECATION")
+    fun pathCatalog(): Map<String, String> {
+        if (!granted()) return emptyMap()
+        return buildMap {
+            resolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DATA),
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null)?.use { c ->
+                while (c.moveToNext()) c.getString(1)?.takeIf { it.isNotBlank() }?.let { put(it, c.getLong(0).toString()) }
+            }
+        }
+    }
 
     private fun query(): List<TrackDto> {
         val projection = arrayOf(

@@ -15,11 +15,9 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -128,7 +126,7 @@ fun rememberCover(albumId: String, big: Boolean = false): ImageBitmap? {
  * there is none, as the page draws them.
  */
 @Composable
-fun Cover(albumId: String, album: String, modifier: Modifier = Modifier, radius: Dp = 8.dp, big: Boolean = false) {
+fun Cover(albumId: String, album: String, modifier: Modifier = Modifier, radius: Dp = MusicShape.Cover, big: Boolean = false) {
     val img = rememberCover(albumId, big)
     val shape = RoundedCornerShape(radius)
     if (img != null) Image(img, null, modifier.clip(shape), contentScale = ContentScale.Crop)
@@ -137,14 +135,14 @@ fun Cover(albumId: String, album: String, modifier: Modifier = Modifier, radius:
 
 @Composable
 fun MadeUpCover(album: String, modifier: Modifier = Modifier) {
-    val c = Covers.madeUp(album)
-    Box(modifier.background(Brush.linearGradient(listOf(lerp(c, Color.White, 0.18f), c, lerp(c, Color.Black, 0.45f)))), contentAlignment = Alignment.Center) {
+    val nc = Nm.c
+    Box(modifier.background(nc.cardColor), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val letter = album.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "♪"
+            val letter = album.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
             androidx.compose.material3.Text(
                 letter,
-                style = TextStyle(fontSize = (maxWidth.value * 0.42f).sp, fontWeight = FontWeight.Bold),
-                color = Color.White.copy(alpha = 0.92f),
+                style = TextStyle(fontFamily = MusicType, fontSize = (maxWidth.value * 0.22f).sp, fontWeight = FontWeight.Medium),
+                color = nc.small,
             )
         }
     }

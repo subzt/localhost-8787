@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
 
 /** Localhost 8787's own line icons: one 24-unit grid, one stroke weight, round ends. */
 object BlazeIcons {
+    /** The music library's navigation drawer. */
+    val Menu: ImageVector = stroked("menu", "M4,6 H20", "M4,12 H20", "M4,18 H15")
+
     /** A house. */
     val Home: ImageVector = stroked(
         "home",

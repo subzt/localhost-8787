@@ -117,6 +117,11 @@ import dev.periy.bridge.music.Favourites
 import dev.periy.bridge.music.PhonePlayer
 import dev.periy.bridge.server.TrackDto
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -169,7 +174,7 @@ fun MusicScreen(
     // colour, or in the type colour while that is Automatic.
     val cur = now.current
     val base = LocalPalette.current
-    val nc = rememberCleanColors()
+    val nc = rememberArtworkColors(shelf.open?.coverId ?: shelf.artist?.albums?.firstOrNull()?.coverId ?: cur?.albumId.orEmpty(), tintedSurface = true)
 
     val favourites = LocalContext.current.container.favourites
     val hearts by favourites.ids.collectAsState()
@@ -177,6 +182,7 @@ fun MusicScreen(
     val acts = remember(player, shelf, favourites) { TrackActions(player, shelf, favourites) }
 
     val scope = rememberCoroutineScope()
+    var navigationOpen by remember { mutableStateOf(false) }
     // Laid out Albums, Songs, Liked, as the switch in the bar reads; shelf.page keeps its own
     // numbering (0 songs, 1 albums, 2 liked), which the rest of the app goes by.
     val pager = rememberPagerState(initialPage = PAGE_ORDER.indexOf(shelf.page).coerceAtLeast(0)) { PAGE_ORDER.size }
@@ -329,7 +335,6 @@ fun MusicScreen(
             // hides the covers it stands in for: so no frame shows both, or neither.
             val heroAlbum = (shelf.open ?: shownAlbum)?.takeIf { it.key == shelf.heroKey }
             if (heroAlbum != null) {
-                val density = LocalDensity.current
                 Box(
                     Modifier
                         .layout { m, _ ->
@@ -339,27 +344,30 @@ fun MusicScreen(
                         }
                         .graphicsLayer {
                             alpha = if (shelf.heroFlying) 1f else 0f
-                            shape = RoundedCornerShape(with(density) { androidx.compose.ui.util.lerp(10f, 12f, push.value).dp.toPx() })
+                            shape = RoundedCornerShape(MusicShape.Cover)
                             clip = true
                         },
                 ) { Cover(heroAlbum.coverId, heroAlbum.title, Modifier.fillMaxSize(), radius = 0.dp, big = true) }
             }
 
-            // The app bar: the switch between the three in its middle, how many on each beside its
-            // name; the lit pill follows a swipe between the pages, and a tap slides to one.
-            AppBar(shelf, statusTop) {
-                val counts = listOf(
-                    remember(shelf.albums, shelf.query) { shelf.albumMatches() }.size,
-                    remember(shelf.artists, shelf.query) { shelf.artistMatches() }.size,
-                    remember(shelf.tracks, shelf.query) { shelf.songs() }.size,
-                    remember(shelf.tracks, shelf.query, likedOrder) { shelf.liked(likedOrder) }.size,
-                )
-                PageSwitch(counts, { pagePos }, Modifier.fillMaxWidth()) { i ->
+            val counts = listOf(
+                remember(shelf.albums, shelf.query) { shelf.albumMatches() }.size,
+                remember(shelf.artists, shelf.query) { shelf.artistMatches() }.size,
+                remember(shelf.tracks, shelf.query) { shelf.songs() }.size,
+                remember(shelf.tracks, shelf.query, likedOrder) { shelf.liked(likedOrder) }.size,
+            )
+            AppBar(shelf, statusTop, counts, onNavigation = { navigationOpen = true })
+            if (navigationOpen) MusicNavigationDrawer(
+                counts = counts,
+                selected = PAGE_ORDER.indexOf(shelf.page).coerceAtLeast(0),
+                onDismiss = { navigationOpen = false },
+                onSelect = { i ->
                     shelf.open = null
                     shelf.artist = null
                     scope.launch { pager.animateScrollToPage(i, animationSpec = tween(420, easing = PageEase)) }
-                }
-            }
+                },
+                onExit = { shelf.showing = false },
+            )
 
             // The mini player's foot: the page's own colour from just above it to the bottom of the
             // screen, the list fading into it, so no song shows (or is swiped) around the player.
@@ -525,7 +533,7 @@ private fun AlbumsPage(
                 // Namida's grid comes in by row and column, each card over 400/3 ms; a change in
                 // how many across slides each card to its new place.
                 val first = grid.firstVisibleItemIndex
-                AlbumCard(
+                AlbumTile(
                     a, shelf, playing = a.key == playingKey, sounding = now.playing, cols = cols,
                     modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = tween(320, easing = PageEase))
                         .entrance(shelf.albumEntrance, (i / cols - first / cols) + i % cols, duration = 400 / 3),
@@ -555,8 +563,11 @@ private fun AlbumPage(
     val list = remember(a.key) { LazyListState() }
     val songs = remember(a, shelf.albumSort, shelf.albumDesc, shelf.albumQuery) { shelf.albumTracks(a) }
     val playingId = now.current?.id
+    val albumColors = rememberArtworkColors(a.coverId, tintedSurface = true)
+    CompositionLocalProvider(LocalNamida provides albumColors) {
     LazyColumn(Modifier.fillMaxSize().background(Nm.c.bg).padding(top = top), state = list, contentPadding = PaddingValues(bottom = bottom)) {
-        item(key = "head") { AlbumHead(a, shelf, pushOffset, acts) }
+        item(key = "head") { AlbumHead(a, shelf, now, pushOffset, acts) }
+        item(key = "order") { AlbumTrackOrder(a, shelf) }
         if (songs.isEmpty()) item(key = "none") { LibraryNote("Nothing matches", {}) }
         // In disc order, an album on more than one disc is split by disc, each under its header.
         val byDisc = shelf.albumSort == 0 && songs.map { it.disc }.distinct().size > 1
@@ -579,6 +590,7 @@ private fun AlbumPage(
             )
         }
     }
+    }
 }
 
 /** The head of one disc of an album: "Disc 2" in small dim capitals, with how long it runs. */
@@ -594,62 +606,6 @@ private fun DiscHeader(disc: Int, tracks: List<TrackDto>, modifier: Modifier = M
 
 /** The pages left to right, by the shelf's numbers for them: Albums, Artists, Songs, Liked. */
 private val PAGE_ORDER = listOf(1, 3, 0, 2)
-
-/**
- * The switch between Albums, Songs and Liked: three equal parts across a shallow track, each its
- * icon, its name and how many; the one showing lifted onto a pill of its own. The pill is drawn
- * at [position] (the pager's, so it slides with a swipe). Its type keeps its size whatever the
- * phone's text size, so the three always fit.
- */
-@Composable
-private fun PageSwitch(counts: List<Int>, position: () -> Float, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
-    val nc = Nm.c
-    val track = nc.onSurface.copy(alpha = if (nc.dark) 0.10f else 0.06f)
-    val pill = if (nc.dark) Color(0xFF2C2C2E) else Color.White
-    val edge = nc.onSurface.copy(alpha = if (nc.dark) 0.10f else 0.06f)
-    val d = LocalDensity.current
-    val labelSize = with(d) { 12.5.dp.toSp() }
-    val countSize = with(d) { 11.dp.toSp() }
-    val items = listOf(Triple("Albums", Iconsax.Albums, counts[0]), Triple("Artists", Iconsax.Microphone, counts[1]), Triple("Songs", Iconsax.Music, counts[2]), Triple("Liked", Iconsax.Heart, counts[3]))
-    val inset = 3.dp
-    Row(
-        modifier.height(38.dp).clip(CircleShape).background(track)
-            .drawBehind {
-                val ins = inset.toPx()
-                val part = (size.width - 2 * ins) / items.size
-                val p = position().coerceIn(0f, items.size - 1f)
-                val r = androidx.compose.ui.geometry.CornerRadius((size.height - 2 * ins) / 2f)
-                val top = Offset(ins + p * part, ins)
-                val sz = Size(part, size.height - 2 * ins)
-                // A soft shadow under the pill in the light theme; a hairline round it in both.
-                if (!nc.dark) drawRoundRect(Color.Black.copy(alpha = 0.06f), top + Offset(0f, 1.dp.toPx()), sz, r)
-                drawRoundRect(pill, top, sz, r)
-                drawRoundRect(edge, top, sz, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
-            }
-            .padding(horizontal = inset),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items.forEachIndexed { i, (label, icon, n) ->
-            val on by remember { derivedStateOf { (1f - abs(position() - i)).coerceIn(0f, 1f) } }
-            val ink = lerp(nc.onSurface.copy(alpha = 0.55f), nc.onSurface, on)
-            Row(
-                Modifier.weight(1f).fillMaxHeight()
-                    .clip(CircleShape)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(if (i == 3 && on > 0.5f) Iconsax.HeartOn else icon, null, tint = ink, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(label, style = TextStyle(fontFamily = MusicType, fontSize = labelSize, fontWeight = if (on > 0.5f) FontWeight.SemiBold else FontWeight.Medium, color = ink),
-                    maxLines = 1, softWrap = false)
-                Spacer(Modifier.width(4.dp))
-                Text("$n", style = TextStyle(fontFamily = MusicType, fontSize = countSize, fontWeight = FontWeight.Medium, color = ink.copy(alpha = ink.alpha * 0.6f), fontFeatureSettings = "tnum"),
-                    maxLines = 1, softWrap = false)
-            }
-        }
-    }
-}
 
 /**
  * Shuffle-play, floating over a list: one round button solid in the type colour, with the shuffle
@@ -671,9 +627,9 @@ private fun FloatingShuffle(shown: () -> Float, onShuffle: () -> Unit, modifier:
                 scaleX = sc; scaleY = sc
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)
             }
-            .size(56.dp).shadow(12.dp, CircleShape, ambientColor = nc.shadow, spotColor = nc.shadow)
-            .clip(CircleShape).background(nc.onSurface)
-            .pressable(CircleShape, scaleTo = 0.9f) { if (shown() > 0.5f) onShuffle() },
+            .size(56.dp).shadow(4.dp, MusicShape.Control, ambientColor = nc.shadow, spotColor = nc.shadow)
+            .clip(MusicShape.Control).background(nc.onSurface)
+            .pressable(MusicShape.Control, scaleTo = 0.96f) { if (shown() > 0.5f) onShuffle() },
         contentAlignment = Alignment.Center,
     ) { Icon(Iconsax.Shuffle, "Shuffle play", tint = nc.bg, modifier = Modifier.size(22.dp)) }
 }
@@ -683,31 +639,57 @@ private fun FloatingShuffle(shown: () -> Float, onShuffle: () -> Unit, modifier:
 private fun hairline() = Nm.c.onSurface.copy(alpha = 0.12f)
 
 /**
- * Play and Shuffle, side by side and the same width: Play a solid pill in the type colour, Shuffle
- * the same pill drawn as an outline.
+ * A clear primary transport control and a quiet secondary shuffle action.
  */
 @Composable
-private fun PlayShuffle(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+private fun PlayShuffle(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, playing: Boolean = false, trailing: (@Composable () -> Unit)? = null) {
     val nc = Nm.c
     val ink = nc.onSurface
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).height(46.dp).clip(CircleShape).background(ink).clickable(onClick = onPlay),
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(MusicShape.Control).background(nc.secondaryContainer)
+                .pressable(MusicShape.Control, scaleTo = 0.96f, onClick = onPlay).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(BlazeIcons.Play, null, tint = nc.bg, modifier = Modifier.size(16.dp))
+            AnimatedContent(playing, transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(100)) }, label = "album transport") { on ->
+                Icon(if (on) BlazeIcons.Pause else BlazeIcons.Play, null, tint = nc.primary, modifier = Modifier.size(24.dp))
+            }
             Spacer(Modifier.width(8.dp))
-            Text("Play", style = TextStyle(fontFamily = MusicType, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = nc.bg))
+            Text(if (playing) "Pause" else "Play", style = TextStyle(fontFamily = MusicType, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = nc.primary), maxLines = 1)
         }
         Row(
-            Modifier.weight(1f).height(46.dp).clip(CircleShape).border(1.dp, ink.copy(alpha = 0.35f), CircleShape).clickable(onClick = onShuffle),
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(MusicShape.Control).background(nc.cardColor)
+                .pressable(MusicShape.Control, scaleTo = 0.96f, onClick = onShuffle).padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Iconsax.Shuffle, null, tint = ink, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Shuffle", style = TextStyle(fontFamily = MusicType, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = ink))
+            Text("Shuffle", style = TextStyle(fontFamily = MusicType, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = ink), maxLines = 1)
         }
         trailing?.invoke()
+    }
+}
+
+@Composable
+private fun AlbumTrackOrder(a: Album, shelf: MusicShelf) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(count(a.tracks.size, "song") + " · " + fmtMinutes(a.durationMs), style = Nm.small.copy(fontSize = 12.sp), modifier = Modifier.weight(1f))
+        Box {
+            Row(Modifier.heightIn(min = 48.dp).clip(MusicShape.Control).clickable { open = true }.padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(SORTS[shelf.albumSort], style = Nm.small.copy(fontSize = 12.sp, color = Nm.c.primary))
+                Icon(Iconsax.Down, "Change track order", tint = Nm.c.primary, modifier = Modifier.size(16.dp).rotate(if (shelf.albumDesc) 180f else 0f))
+            }
+            if (open) NamidaMenu(onDismiss = { open = false }) { close ->
+                SORTS.forEachIndexed { index, label ->
+                    NamidaMenuItem(SORT_ICONS[index], label, selected = shelf.albumSort == index, onClick = {
+                        if (shelf.albumSort == index) shelf.albumDesc = !shelf.albumDesc else { shelf.albumSort = index; shelf.albumDesc = false }
+                        close()
+                    })
+                }
+            }
+        }
     }
 }
 
@@ -728,7 +710,7 @@ private fun noteFor(shelf: MusicShelf, nothing: Boolean): String? = when {
 private fun LibraryNote(note: String, requestMusic: () -> Unit) {
     val nc = Nm.c
     if (note == PERMISSION) Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(14.dp)).background(nc.card).padding(18.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(MusicShape.Control).background(nc.cardColor).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Iconsax.Note, null, tint = nc.icon, modifier = Modifier.size(22.dp))
@@ -792,7 +774,7 @@ private fun TrackTile(
             }
         }
         Row(
-            Modifier.fillMaxWidth().height(if (number != null) 50.dp else 62.dp)
+            Modifier.fillMaxWidth().heightIn(min = if (number != null) 60.dp else 68.dp)
                 .offset { IntOffset(dx.value.roundToInt(), 0) }
                 .pointerInput(t.id) {
                     awaitEachGesture {
@@ -838,34 +820,35 @@ private fun TrackTile(
             if (number != null) {
                 // In an album: the song's number, bold on the one playing.
                 Box(Modifier.width(22.dp), contentAlignment = Alignment.Center) {
-                    Text("$number", style = Nm.small.copy(fontSize = 14.sp, fontFeatureSettings = "tnum",
+                    if (current) PlayingBars(nc.primary, sounding, Modifier.size(16.dp, 15.dp))
+                    else Text("$number", style = Nm.small.copy(fontSize = 14.sp, fontFeatureSettings = "tnum",
                         fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, color = if (current) nc.large else Nm.small.color), maxLines = 1)
                 }
             } else Box(
                 Modifier.size(46.dp).graphicsLayer { scaleX = shrink; scaleY = shrink }
-                    .clip(RoundedCornerShape(6.dp)).border(0.5.dp, line, RoundedCornerShape(6.dp)),
+                    .clip(RoundedCornerShape(MusicShape.Thumb)),
                 contentAlignment = Alignment.Center,
             ) {
-                Cover(coverId, t.album, Modifier.fillMaxSize(), radius = 6.dp)
+                Cover(coverId, t.album, Modifier.fillMaxSize(), radius = MusicShape.Thumb)
             }
             Spacer(Modifier.width(14.dp))
             // The words, with the hairline under them (not under the cover), as a list in iOS.
             Row(
-                Modifier.weight(1f).fillMaxHeight().drawBehind {
-                    if (lit < 0.5f) drawLine(line, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), strokeWidth = 1f)
+                Modifier.weight(1f).drawBehind {
+                    if (!inAlbum && lit < 0.5f) drawLine(line, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), strokeWidth = 1f)
                 },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Column(Modifier.weight(1f).padding(vertical = 10.dp), verticalArrangement = Arrangement.Center) {
                     Text(
-                        t.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = MusicType, fontSize = 16.sp, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
-                            color = nc.large),
+                    t.title, maxLines = if (inAlbum) 2 else 1, overflow = TextOverflow.Ellipsis,
+                        style = TextStyle(fontFamily = MusicType, fontSize = if (inAlbum) 14.sp else 16.sp, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (current) nc.primary else nc.large),
                     )
-                    if (!inAlbum) Text(remember(t.artist) { acts.credit(t.artist) }, style = Nm.small.copy(fontSize = 14.sp, color = lerp(nc.small, nc.large.copy(alpha = 0.75f), lit)),
+                    Text(remember(t.artist) { acts.credit(t.artist) }, style = Nm.small.copy(fontSize = if (inAlbum) 11.sp else 14.sp, color = lerp(nc.small, nc.large.copy(alpha = 0.75f), lit)),
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (hearted) Box(Modifier.size(30.dp).clip(CircleShape).clickable { acts.heart(t) }, contentAlignment = Alignment.Center) {
+                if (hearted) Box(Modifier.size(48.dp).clip(MusicShape.Control).clickable { acts.heart(t) }, contentAlignment = Alignment.Center) {
                     Icon(Iconsax.HeartOn, "Take the heart off", tint = nc.small, modifier = Modifier.size(14.dp))
                 }
                 Text(fmtTime(t.durationMs), style = Nm.small.copy(fontSize = 13.sp, fontFeatureSettings = "tnum"), modifier = Modifier.padding(start = 4.dp))
@@ -875,43 +858,40 @@ private fun TrackTile(
     }
 }
 
-/**
- * An album in the grid, on a card of its own (Namida's): the cover, square with a hairline round
- * it, and under it the name and who it is by. The cards sit on the page's surface colour with a
- * gap between them, so albums never run into each other; the one playing has an outline in the
- * accent and its name in bold. The type and the card's padding follow how many are across: 14 sp
- * with two, 12 with three, 10 with four, so a small grid keeps its names readable.
- */
+/** A sleeve and its colophon form one compact library item. */
 @Composable
-private fun AlbumCard(a: Album, shelf: MusicShelf, playing: Boolean, sounding: Boolean, cols: Int = 3, modifier: Modifier = Modifier) {
+private fun AlbumTile(a: Album, shelf: MusicShelf, playing: Boolean, sounding: Boolean, cols: Int = 3, modifier: Modifier = Modifier) {
     val nc = Nm.c
-    val line = hairline()
     // Where the cover is, for the hero when it is tapped; it hides while its hero is flying.
     val where = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
     val onOpen = { shelf.openAlbum(a, where[0]) }
-    val pad = when { cols <= 2 -> 8.dp; cols == 3 -> 6.dp; else -> 5.dp }
-    val name = when { cols <= 2 -> 14.sp; cols == 3 -> 12.sp; else -> 10.sp }
-    val by = when { cols <= 2 -> 12.sp; cols == 3 -> 11.sp; else -> 9.sp }
-    val card = RoundedCornerShape(if (cols <= 2) 18.dp else 14.dp)
+    val name = when { cols <= 2 -> 14.sp; cols == 3 -> 12.sp; else -> 11.sp }
+    val by = if (cols <= 2) 12.sp else 11.sp
+    val cover = rememberCover(a.coverId)
+    val tint = if (cover != null) Covers.tint(a.coverId) ?: nc.tint else nc.tint
+    val paper = lerp(nc.cardColor, tint, if (nc.dark) 0.12f else 0.065f)
     Column(modifier.fillMaxWidth()
-        .clip(card)
-        .background(nc.cardColor)
-        .then(if (playing) Modifier.border(1.5.dp, nc.main, card) else Modifier.border(0.5.dp, line, card))
-        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
-        .padding(pad)) {
-        val inner = if (cols <= 2) 12.dp else 9.dp
-        Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        .clip(MusicShape.Row)
+        .background(if (playing) nc.secondaryContainer else paper)
+        .pressable(MusicShape.Row, scaleTo = 0.975f, onClick = onOpen)) {
+        val inner = MusicShape.Cover
+        Box(Modifier.fillMaxWidth().aspectRatio(1f)
+            .graphicsLayer { alpha = if (shelf.heroFlying && shelf.heroKey == a.key) 0f else 1f }) {
             Cover(a.coverId, a.title, Modifier.fillMaxSize()
-                .onGloballyPositioned { where[0] = it.boundsInRoot() }
-                .graphicsLayer { alpha = if (shelf.heroFlying && shelf.heroKey == a.key) 0f else 1f }
-                .border(0.5.dp, line, RoundedCornerShape(inner)), radius = inner)
+                .onGloballyPositioned { where[0] = it.boundsInRoot() }, radius = inner)
         }
-        Spacer(Modifier.height(if (cols >= 4) 5.dp else 7.dp))
-        Text(a.title, style = TextStyle(fontFamily = MusicType, fontSize = name,
-            fontWeight = if (playing) FontWeight.Bold else FontWeight.Medium, color = nc.large),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
-        Text(remember(a.artist, shelf.whole) { shelf.credit(a.artist) }, style = Nm.small.copy(fontSize = by), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp))
+        Column(Modifier.padding(horizontal = if (cols <= 2) 10.dp else 7.dp, vertical = 9.dp)) {
+            Text(a.title, style = TextStyle(fontFamily = MusicType, fontSize = name,
+                fontWeight = FontWeight.SemiBold, color = nc.large),
+                minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(remember(a.artist, shelf.whole) { shelf.credit(a.artist) }, style = Nm.small.copy(fontSize = by),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(listOfNotNull(a.year.takeIf { it > 0 }?.toString(), count(a.tracks.size, "song")).joinToString(" · "),
+                    style = Nm.small.copy(fontSize = 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (playing) PlayingBars(nc.primary, sounding, Modifier.padding(start = 6.dp).size(13.dp, 12.dp))
+            }
+        }
     }
 }
 /**
@@ -920,9 +900,8 @@ private fun AlbumCard(a: Album, shelf: MusicShelf, playing: Boolean, sounding: B
  * then Play and Shuffle, and the album's menu.
  */
 @Composable
-private fun AlbumHead(a: Album, shelf: MusicShelf, pushOffset: () -> Float, acts: TrackActions) {
+private fun AlbumHead(a: Album, shelf: MusicShelf, now: PhonePlayer.State, pushOffset: () -> Float, acts: TrackActions) {
     val nc = Nm.c
-    val line = hairline()
     // What the album's files are, read from its first song off the main thread.
     val library = LocalContext.current.container.music
     val first = a.tracks.firstOrNull()
@@ -933,39 +912,38 @@ private fun AlbumHead(a: Album, shelf: MusicShelf, pushOffset: () -> Float, acts
     val genre = remember(a) { a.tracks.firstNotNullOfOrNull { t -> t.genre.takeIf { it.isNotBlank() } }.orEmpty() }
     val meta = listOfNotNull(
         genre.takeIf { it.isNotEmpty() },
-        a.year.takeIf { it > 0 }?.toString(),
         info?.let { formatLine(it, first?.mime.orEmpty(), kbps = false) }?.takeIf { it.isNotEmpty() }
             ?: first?.let { formatBadge(it.mime) }?.takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
-        val img = min(maxWidth.value - 96f, 270f).dp
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            val shape = RoundedCornerShape(10.dp)
-            Box(Modifier.size(img).shadow(18.dp, shape, ambientColor = nc.shadow, spotColor = nc.shadow)) {
-                // Where the hero lands: as it will be once the page has slid in. Hidden while it flies.
-                Cover(a.coverId, a.title, Modifier.fillMaxSize()
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp)) {
+        val img = (maxWidth * 0.39f).coerceIn(104.dp, 152.dp)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Cover(a.coverId, a.title, Modifier.size(img)
                     .onGloballyPositioned { shelf.heroTo = it.boundsInRoot().translate(-pushOffset(), 0f) }
                     .graphicsLayer { alpha = if (shelf.heroFlying && shelf.heroKey == a.key) 0f else 1f }
-                    .border(0.5.dp, line, shape), radius = 10.dp, big = true)
+                    .shadow(4.dp, RoundedCornerShape(MusicShape.Cover)), radius = MusicShape.Cover, big = true)
+                Column(Modifier.weight(1f)) {
+                    Text(a.title, style = TextStyle(fontFamily = MusicType, fontSize = 20.sp, lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, color = nc.large),
+                        maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(7.dp))
+                    CreditLinks(a.artist, shelf, TextStyle(fontFamily = MusicType, fontSize = 14.sp, color = nc.primary), centered = false)
+                    if (a.year > 0) Text(a.year.toString(), style = Nm.small.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 5.dp))
+                }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(a.title, style = TextStyle(fontFamily = MusicType, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, color = nc.large),
-                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(2.dp))
-            // Who it is by, each artist on their own: tapped, their page.
-            CreditLinks(a.artist, shelf, TextStyle(fontFamily = MusicType, fontSize = 19.sp, color = nc.primary.takeIf { it != nc.large } ?: nc.small))
             if (meta.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                Text(meta, style = Nm.small.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), textAlign = TextAlign.Center, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                Text(meta, style = Nm.small.copy(fontSize = 11.sp), maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp))
             }
-            Spacer(Modifier.height(18.dp))
-            PlayShuffle({ acts.play(a.tracks, 0) }, { acts.shuffle(a.tracks) }) { AlbumMenu(a, shelf, acts) }
+            Spacer(Modifier.height(14.dp))
+            val active = a.tracks.any { it.id == now.current?.id }
+            PlayShuffle({ if (active) acts.player.toggle() else acts.play(a.tracks, 0) }, { acts.shuffle(a.tracks) }, playing = active && now.playing) { AlbumMenu(a, shelf, acts) }
         }
     }
 }
 
-private val SORTS = listOf("Disc Number", "Title", "Duration", "Artist")
+private val SORTS = listOf("Track number", "Title", "Duration", "Artist")
 /** Namida's icons for the four. */
 private val SORT_ICONS = listOf(Iconsax.Hashtag, Iconsax.Music, Iconsax.Clock, Iconsax.Microphone)
 
@@ -979,7 +957,7 @@ private fun AlbumMenu(a: Album, shelf: MusicShelf, acts: TrackActions) {
     val nc = Nm.c
     Box {
         Box(
-            Modifier.size(46.dp).clip(CircleShape).background(nc.onSurface.copy(alpha = 0.09f)).clickable { open = true },
+            Modifier.size(48.dp).clip(MusicShape.Control).clickable { open = true },
             contentAlignment = Alignment.Center,
         ) { Icon(BlazeIcons.Dots, "More for ${a.title}", tint = nc.onSurface, modifier = Modifier.size(20.dp)) }
         if (open) NamidaMenu(onDismiss = { open = false }) { close ->
@@ -1004,7 +982,7 @@ private fun AlbumMenu(a: Album, shelf: MusicShelf, acts: TrackActions) {
  * inside an album, or searching, back on the left.
  */
 @Composable
-private fun AppBar(shelf: MusicShelf, statusTop: Dp, lead: @Composable () -> Unit) {
+private fun AppBar(shelf: MusicShelf, statusTop: Dp, counts: List<Int>, onNavigation: () -> Unit) {
     val album = shelf.open
     val searching = if (album != null) shelf.albumSearching else shelf.searching
     val nc = Nm.c
@@ -1012,27 +990,35 @@ private fun AppBar(shelf: MusicShelf, statusTop: Dp, lead: @Composable () -> Uni
     // On an artist's page (no album over it) there is back, and nothing to search.
     val onArtist = shelf.artist != null && album == null
     val open by animateFloatAsState(if (searching) 1f else 0f, tween(400, easing = PageEase), label = "search")
-    val back by animateFloatAsState(if (inAlbum || onArtist || searching) 1f else 0f, tween(300), label = "back")
     val value = if (inAlbum) shelf.albumQuery else shelf.query
     val set: (String) -> Unit = { if (inAlbum) shelf.albumQuery = it else shelf.query = it }
     val away by animateFloatAsState(if (inAlbum || onArtist || searching) 1f else 0f, tween(400, easing = PageEase), label = "lead")
     Box(Modifier.fillMaxWidth().background(nc.appBar).padding(top = statusTop).height(AppBarHeight)) {
         // The switch, from 16 in on the left to just short of the search button; gone in the
         // first third of the search opening, so the two are never seen over each other.
-        if (away < 0.999f) Box(
-            Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp + BarButton + 8.dp)
+        if (away < 0.999f) Column(
+            Modifier.fillMaxSize().padding(start = 10.dp + BarButton + 8.dp, end = 10.dp + BarButton + 8.dp)
                 .graphicsLayer {
                     val k = 1f - 0.06f * away
                     scaleX = k; scaleY = k
                     alpha = (1f - away * 3f).coerceIn(0f, 1f)
                 },
-            contentAlignment = Alignment.Center,
-        ) { lead() }
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val i = PAGE_ORDER.indexOf(shelf.page).coerceAtLeast(0)
+            val label = listOf("Albums", "Artists", "Songs", "Liked")[i]
+            Text(label, style = Nm.large.copy(fontSize = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("%,d".format(counts[i]) + if (shelf.query.isBlank()) " in your library" else " matching", style = Nm.small,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(BarButton).graphicsLayer { alpha = back }) {
-                if (back > 0f) AppBarIcon(Iconsax.Back, if (searching) "Close the search" else "Back") { shelf.back() }
+            Box(Modifier.size(BarButton)) {
+                if (inAlbum || onArtist || searching) AppBarIcon(Iconsax.Back, if (searching) "Close the search" else "Back") { shelf.back() }
+                else AppBarIcon(BlazeIcons.Menu, "Open music library menu", onNavigation)
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 6.dp), contentAlignment = Alignment.CenterEnd) {
+                if (!searching && (inAlbum || onArtist)) Text(if (inAlbum) "Album" else "Artist", style = Nm.medium.copy(fontSize = 18.sp),
+                    modifier = Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (open > 0.01f) SearchBox(
                     value, set, when { inAlbum -> "Search this album"; shelf.page == 0 -> "Search songs"; shelf.page == 1 -> "Search albums"; shelf.page == 3 -> "Search artists"; else -> "Search liked songs" },
                     Modifier.width(maxWidth * open).graphicsLayer { alpha = (open * 2f).coerceAtMost(1f) },
@@ -1054,11 +1040,11 @@ private fun AppBar(shelf: MusicShelf, statusTop: Dp, lead: @Composable () -> Uni
 }
 
 /** The bar's round buttons: back, search and clear. */
-private val BarButton = 44.dp
+private val BarButton = 48.dp
 
 @Composable
 private fun AppBarIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
-    Box(Modifier.size(BarButton).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(BarButton).clip(MusicShape.Control).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = Nm.c.icon, modifier = Modifier.size(22.dp))
     }
 }
@@ -1070,9 +1056,9 @@ private fun SearchBox(value: String, onChange: (String) -> Unit, placeholder: St
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val style = TextStyle(fontFamily = MusicType, fontSize = 15.sp, color = nc.onSurface)
-    Box(modifier.height(38.dp).clip(CircleShape).background(nc.onSurface.copy(alpha = if (nc.dark) 0.10f else 0.06f)).padding(horizontal = 16.dp),
+    Box(modifier.height(46.dp).clip(MusicShape.Control).background(nc.cardColor).padding(horizontal = 14.dp),
         contentAlignment = Alignment.CenterStart) {
-        if (value.isEmpty()) Text(placeholder, style = style.copy(color = nc.onSurface.copy(alpha = 0.45f)), maxLines = 1)
+        if (value.isEmpty()) Text(placeholder, style = style.copy(color = nc.small), maxLines = 1)
         BasicTextField(
             value, onChange, singleLine = true,
             textStyle = style,
@@ -1103,7 +1089,7 @@ private fun ArtistsPage(shelf: MusicShelf, top: Dp, bottom: Dp, requestMusic: ()
                 val first = grid.firstVisibleItemIndex
                 Column(
                     Modifier.fillMaxWidth().entrance(shelf.artistEntrance, (i / 3 - first / 3) + i % 3, duration = 400 / 3)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(MusicShape.Row)
                         .clickable { shelf.openArtist(a) }.padding(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -1133,18 +1119,20 @@ private fun ArtistPage(a: Artist, shelf: MusicShelf, now: PhonePlayer.State, hea
     LazyColumn(Modifier.fillMaxSize().background(nc.bg).padding(top = top), state = list, contentPadding = PaddingValues(bottom = bottom)) {
         item(key = "head") {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)) {
-                val img = min(maxWidth.value - 120f, 220f).dp
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ArtistPicture(a, Modifier.size(img).shadow(18.dp, CircleShape, ambientColor = nc.shadow, spotColor = nc.shadow), big = true)
-                    Spacer(Modifier.height(16.dp))
-                    Text(a.name, style = TextStyle(fontFamily = MusicType, fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, color = nc.large),
-                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(4.dp))
+                Column(Modifier.fillMaxWidth()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ArtistPicture(a, Modifier.size(96.dp), big = true)
+                        Column(Modifier.weight(1f)) {
+                            Text(a.name, style = TextStyle(fontFamily = MusicType, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, color = nc.large),
+                                maxLines = 3, overflow = TextOverflow.Ellipsis)
                     val n = a.albums.size
                     Text(listOfNotNull(if (n > 0) count(n, "album") else null, count(a.tracks.size, "song"), fmtMinutes(a.tracks.sumOf { it.durationMs })).joinToString(" · "),
-                        style = Nm.small.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium), textAlign = TextAlign.Center)
+                        style = Nm.small.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
                     Spacer(Modifier.height(18.dp))
-                    PlayShuffle({ acts.play(a.tracks, 0) }, { acts.shuffle(a.tracks) })
+                    val active = a.tracks.any { it.id == now.current?.id }
+                    PlayShuffle({ if (active) acts.player.toggle() else acts.play(a.tracks, 0) }, { acts.shuffle(a.tracks) }, playing = active && now.playing)
                 }
             }
         }
@@ -1160,8 +1148,8 @@ private fun ArtistPage(a: Artist, shelf: MusicShelf, now: PhonePlayer.State, hea
         if (a.tracks.size > 5) item(key = "more") {
             Text(if (allSongs) "Show fewer" else "Show all " + a.tracks.size,
                 style = TextStyle(fontFamily = MusicType, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = nc.large),
-                modifier = Modifier.padding(start = 16.dp, top = 6.dp).clip(CircleShape).clickable { allSongs = !allSongs }
-                    .background(nc.onSurface.copy(alpha = 0.08f)).padding(horizontal = 16.dp, vertical = 9.dp))
+                modifier = Modifier.padding(start = 16.dp, top = 6.dp).heightIn(min = 48.dp).clip(MusicShape.Control).clickable { allSongs = !allSongs }
+                    .padding(horizontal = 12.dp, vertical = 12.dp))
         }
         listOf("Albums" to a.albums, "Appears on" to a.appearsOn).forEach { (title, albums) ->
             if (albums.isEmpty()) return@forEach
@@ -1169,7 +1157,7 @@ private fun ArtistPage(a: Artist, shelf: MusicShelf, now: PhonePlayer.State, hea
             albums.chunked(2).forEachIndexed { r, pair ->
                 item(key = "$title-$r") {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { al -> AlbumCard(al, shelf, playing = al.key == playingKey, sounding = now.playing, cols = 2, modifier = Modifier.weight(1f)) }
+                        pair.forEach { al -> AlbumTile(al, shelf, playing = al.key == playingKey, sounding = now.playing, cols = 2, modifier = Modifier.weight(1f)) }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
@@ -1184,9 +1172,9 @@ private fun ArtistPage(a: Artist, shelf: MusicShelf, now: PhonePlayer.State, hea
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun CreditLinks(credit: String, shelf: MusicShelf, style: TextStyle) {
+private fun CreditLinks(credit: String, shelf: MusicShelf, style: TextStyle, centered: Boolean = true) {
     val parts = remember(credit, shelf.whole) { dev.periy.bridge.server.artistParts(credit, shelf.whole).ifEmpty { listOf(credit) } }
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start, modifier = Modifier.fillMaxWidth()) {
         parts.forEachIndexed { i, n ->
             val ar = remember(n, shelf.artists) { shelf.artists.firstOrNull { it.key == artistKey(n) } }
             Text(n, style = style, maxLines = 1,
@@ -1207,7 +1195,7 @@ private fun ArtistSection(title: String, note: String?) {
 }
 
 /**
- * An artist's picture in a circle: their photo (asked for again a few times while it is being found);
+ * An artist's picture in a circle, refreshed whenever its background download completes;
  * with none, their initials on a colour their name always gives, never one of their covers (which
  * would read as a song, not a person).
  */
@@ -1215,8 +1203,15 @@ private fun ArtistSection(title: String, note: String?) {
 private fun ArtistPicture(a: Artist, modifier: Modifier, big: Boolean) {
     val nc = Nm.c
     val library = LocalContext.current.container.music
-    val pic by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, a.key) {
-        for (attempt in 0 until 6) {
+    val pic by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, a.key, big) {
+        val arrivals = library.artistPictureChanges.map { it[a.key] ?: 0L }.distinctUntilChanged()
+        val retries = flow {
+            while (value == null) {
+                kotlinx.coroutines.delay(60_000L)
+                if (value == null) emit(-1L)
+            }
+        }
+        merge(arrivals, retries).collectLatest {
             val bytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { library.artistPicture(a.name) }.getOrNull() }
             val bmp = bytes?.let {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -1224,22 +1219,16 @@ private fun ArtistPicture(a: Artist, modifier: Modifier, big: Boolean) {
                     android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size, o)?.asImageBitmap()
                 }
             }
-            if (bmp != null) { value = bmp; return@produceState }
-            kotlinx.coroutines.delay(5_000L * (attempt + 1))
+            if (bmp != null) value = bmp
         }
-    }
-    // A colour from the name: the same hue for the same artist every time, soft on the dark.
-    val hue = remember(a.key) { (a.key.hashCode().toLong() and 0xffffffffL) % 360L }.toFloat()
-    val wash = remember(hue) {
-        Brush.linearGradient(listOf(Color.hsv(hue, 0.45f, 0.62f), Color.hsv((hue + 40f) % 360f, 0.55f, 0.32f)))
     }
     val initials = remember(a.name) {
         a.name.split(' ').filter { w -> w.firstOrNull()?.isLetterOrDigit() == true }.take(2).joinToString("") { it.take(1).uppercase() }
             .ifEmpty { a.name.take(1).uppercase() }
     }
-    Box(modifier.clip(CircleShape).background(wash).border(0.5.dp, hairline(), CircleShape), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(CircleShape).background(nc.cardColor), contentAlignment = Alignment.Center) {
         val shown = pic
         if (shown != null) androidx.compose.foundation.Image(shown, a.name, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        else Text(initials, style = TextStyle(fontFamily = MusicType, fontSize = if (big) 64.sp else 26.sp, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.92f)))
+        else Text(initials, style = TextStyle(fontFamily = MusicType, fontSize = if (big) 64.sp else 26.sp, fontWeight = FontWeight.Medium, color = nc.small))
     }
 }

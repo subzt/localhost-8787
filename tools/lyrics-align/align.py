@@ -24,7 +24,7 @@ lyrics as they were are kept in tools/lyrics-align/backup/<id>.json first; --res
 back. Lines it cannot place with confidence (another script, mostly numbers, or the words lost
 under the beat) keep their line timing only.
 """
-import argparse, json, os, re, subprocess, sys, time, unicodedata, urllib.request
+import argparse, functools, http.client, json, os, re, subprocess, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BACKUP = os.path.join(HERE, "backup")
@@ -57,14 +57,33 @@ class Phone:
         r = urllib.request.Request(self.base + path, data=data, method=method,
                                    headers={"Cookie": self.cookie, "Content-Type": "application/json"})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        with opener.open(r, timeout=timeout) as res:
-            return res.read()
+        try:
+            with opener.open(r, timeout=timeout) as res:
+                return res.read()
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.RemoteDisconnected):
+            self.repair_usb()
+            raise
+
+    def repair_usb(self):
+        """Recreate this job's known forwarding after the authorized USB phone reconnects."""
+        serial = os.environ.get('PHONE_BRIDGE_SERIAL')
+        address = urllib.parse.urlparse(self.base)
+        if not serial or address.hostname != '127.0.0.1' or not address.port:
+            return
+        adb = os.path.join(os.environ.get('LOCALAPPDATA',''), 'Android', 'Sdk', 'platform-tools', 'adb.exe')
+        if os.path.isfile(adb):
+            try:
+                subprocess.run([adb,'-s',serial,'forward',f'tcp:{address.port}','tcp:8787'],capture_output=True,timeout=10,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            except (OSError,subprocess.TimeoutExpired):
+                pass
 
     def tracks(self):
         return json.loads(self.req("/api/music"))["tracks"]
 
-    def lyrics(self, tid):
-        d = json.loads(self.req(f"/api/music/lyrics/{tid}"))
+    def lyrics(self, tid, lookup=True):
+        d = json.loads(self.req(f"/api/music/lyrics/{tid}" + ("" if lookup else "?lookup=0")))
         return d.get("lyrics") if d.get("found") else None
 
     def put_lyrics(self, tid, doc):
@@ -113,9 +132,18 @@ def parse_lines(lrc):
     lines.sort(key=lambda x: x[0])
     return lines, head
 
+ROMANIZER = None
+
+@functools.lru_cache(maxsize=32768)
 def norm(word):
     """A word as the aligner reads it: lower case, letters a-z and the apostrophe, accents dropped."""
+    global ROMANIZER
     w = unicodedata.normalize("NFKD", word.lower())
+    if any(c.isalpha() and not c.isascii() and not unicodedata.combining(c) for c in w):
+        if ROMANIZER is None:
+            import uroman
+            ROMANIZER = uroman.Uroman()
+        w = unicodedata.normalize("NFKD", ROMANIZER.romanize_string(word).lower())
     w = "".join(c for c in w if not unicodedata.combining(c))
     w = w.replace("’", "'").replace("`", "'")
     return "".join(c for c in w if "a" <= c <= "z" or c == "'").strip("'")
@@ -364,9 +392,26 @@ def line_body(words, times, detail, sung, syllables=True):
 
 def enhance(aligner, audio, doc, length_ms):
     lines, head = parse_lines(doc["lrc"])
+    # Complete partially enhanced documents without disturbing already timed lines.
+    preserved = {}
+    for raw in doc["lrc"].splitlines():
+        stamps, body = [], raw
+        while (match := STAMP.match(body.lstrip())):
+            stamps.append(lrc_ms(match.group(1), match.group(2)))
+            body = body.lstrip()[match.end():]
+        if WORD_STAMP.search(body):
+            for stamp in stamps:
+                preserved[stamp] = body
     out, placed, total = list(head), 0, 0
     last_t = last_word = -1
     for k, (t, text) in enumerate(lines):
+        if t in preserved and text.strip():
+            out.append(f"[{fmt(t)}]{preserved[t]}")
+            placed += 1; total += 1; last_t = t
+            word_stamps = list(re.finditer(r"<(\d+):(\d+(?:\.\d+)?)>", preserved[t]))
+            if word_stamps:
+                last_word = max(lrc_ms(m.group(1), m.group(2)) for m in word_stamps)
+            continue
         nxt = lines[k + 1][0] if k + 1 < len(lines) else min(length_ms, t + 8000)
         end = min(nxt, t + 12000)
         words = text.split()
@@ -446,10 +491,11 @@ def main():
         try:
             doc = phone.lyrics(t["id"])
             bp = os.path.join(BACKUP, f"{t['id']}.json")
-            if doc and WORD_STAMP.search(doc.get("lrc") or "") and os.path.exists(bp):
+            if doc and WORD_STAMP.search(doc.get("lrc") or ""):
                 if not args.redo:
                     print(label, "- timed by the word already"); skipped += 1; continue
-                doc = json.load(open(bp, encoding="utf-8"))
+                if os.path.exists(bp):
+                    doc = json.load(open(bp, encoding="utf-8"))
             if not doc or not doc.get("lrc") or doc.get("instrumental") or doc.get("lyricsfile"):
                 print(label, "- no line-timed lyrics to work from"); skipped += 1; continue
             if not WORD_STAMP.search(doc["lrc"]):  # the line-timed lyrics worked from, kept as they are now

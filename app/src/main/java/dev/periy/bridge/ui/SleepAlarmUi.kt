@@ -85,7 +85,7 @@ internal fun SleepButton() {
     val tint = if (st.on) nc.main.copy(alpha = 0.9f).let { androidx.compose.ui.graphics.lerp(it, nc.onSecondaryContainer, 0.25f) } else nc.onSecondaryContainer
     Box {
         Box(
-            Modifier.size(44.dp).pressable(CircleShape, scaleTo = 0.85f, ripple = false) { open = !open }
+            Modifier.size(48.dp).pressable(MusicShape.Control, scaleTo = 0.96f, ripple = false) { open = !open }
                 .semantics { contentDescription = if (st.on) "Sleep timer: " + sleepLeft(left) else "Sleep timer" },
             contentAlignment = Alignment.Center,
         ) {

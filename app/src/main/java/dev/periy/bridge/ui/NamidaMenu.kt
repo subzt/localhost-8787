@@ -120,10 +120,7 @@ internal fun NamidaMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.
         if (!closing) { closing = true; scope.launch { shown.animateTo(0f, tween(MENU_MS, easing = EaseInOutQuart)); onDismiss() } }
     }
     val screenW = LocalContext.current.resources.configuration.screenWidthDp.dp
-    val ground = nc.bg.copy(alpha = 0.5f).compositeOver(if (nc.dark) Color.Black else Color.White)
-    val from = ground.copy(alpha = 0.9f).compositeOver(nc.main).copy(alpha = 1f)
-    val to = ground.copy(alpha = 0.65f).compositeOver(nc.main).copy(alpha = 1f)
-    val shape = RoundedCornerShape(12.dp)
+    val shape = MusicShape.Control
     Popup(popupPositionProvider = place, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
         CompositionLocalProvider(LocalNamida provides nc) {
             Box(
@@ -156,17 +153,17 @@ internal fun NamidaMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.
                             // The path's own close (a bare close() here would be the menu's, and shut it as it draws).
                             this.close()
                         }
-                        drawPath(path, nc.main)
+                        drawPath(path, nc.dialog)
                     }
                     .padding(vertical = 10.dp),
             ) {
                 Column(
                     Modifier
                         .width(IntrinsicSize.Max)
-                        .widthIn(min = 140.dp, max = minOf(280.dp, screenW * 0.5f))
+                        .widthIn(min = 200.dp, max = minOf(320.dp, screenW - 32.dp))
                         .clip(shape)
-                        .background(Brush.linearGradient(listOf(from, to)))
-                        .border(1.dp, nc.main.copy(alpha = 0.8f), shape)
+                        .background(nc.dialog)
+                        .border(1.dp, nc.onSurface.copy(alpha = 0.12f), shape)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 2.dp, vertical = 8.dp),
                 ) { content(close) }
@@ -189,7 +186,7 @@ internal fun NamidaMenuItem(
     Box(Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(horizontal = 2.dp, vertical = 2.dp)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 34.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MusicShape.Row)
                 .background(if (selected) nc.secondary.copy(alpha = 0.1f) else Color.Transparent)
                 .clickable(enabled = enabled, onClick = onClick)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.5f }
@@ -247,7 +244,7 @@ internal fun NamidaSnackHost(snack: NamidaSnack, statusTop: Dp) {
         shown = null
     }
     val words = shown ?: return
-    val shape = RoundedCornerShape(12.dp)
+    val shape = MusicShape.Control
     Box(
         Modifier.fillMaxWidth().padding(top = statusTop + 8.dp, start = 24.dp, end = 24.dp)
             .graphicsLayer { translationY = -(size.height + statusTop.toPx() + 8.dp.toPx()) * (1f - slide.value) }

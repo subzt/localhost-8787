@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -79,6 +80,9 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -385,14 +389,18 @@ private class Geo(
     private val px = d.density
     fun dp(v: Float) = v * px
 
-    // Namida's mini player: 82 high, 6 in from the sides, the cover 58 with 12 around it, corners 20.
-    val miniH = dp(82f)
-    val side = dp(6f)
+    // A slim playback shelf, integrated with the library instead of raised above it.
+    val miniH = dp(68f)
+    val side = dp(12f)
     val miniBottom = h - miniLift
     val miniTop = miniBottom - miniH
-    val miniArt = dp(58f)
+    val miniArt = dp(44f)
     val miniPad = dp(12f)
-    val miniRadius = dp(20f)
+    val miniRadius = dp(6f)
+    val landscape = w > h * 1.15f
+    val compact = h - statusTop - navBottom < dp(580f)
+    val contentLeft = if (landscape) w * 0.44f else 0f
+    val contentWidth = w - contentLeft
 
     /** In the queue, the mini row sits at the top (Namida's 100 under the status bar), and the queue 12 under it. */
     val qTop = statusTop + dp(9f)
@@ -400,45 +408,48 @@ private class Geo(
 
     // Namida's rows along the top and bottom: 1.25 x (32 + 8 + 8).
     val topRowTop = statusTop
-    val topRowH = dp(60f)
-    val bottomRowH = dp(60f)
+    val topRowH = dp(if (compact) 48f else 60f)
+    val bottomRowH = if (compact) dp(48f) else dp(68f) + with(d) { 12.sp.toPx() * 1.5f }
     val bottomRowTop = h - navBottom - dp(8f) - bottomRowH
     // Its play disc: a 40 icon with 14 around it, 68 across; 22 with 11 around it in the mini player.
-    val playBig = dp(68f)
-    val playMini = dp(44f)
-    val ctrlY = bottomRowTop - dp(18f) - playBig / 2
-    val waveH = dp(60f)
-    val waveBottom = ctrlY - playBig / 2 - dp(18f)
+    val playBig = dp(if (compact) 56f else 68f)
+    val playMini = dp(48f)
+    val ctrlY = bottomRowTop - dp(if (compact) 8f else 18f) - playBig / 2
+    val waveH = dp(if (compact) 48f else 60f)
+    val timesH = with(d) { 12.sp.toPx() * 1.4f }
+    val timesTop = ctrlY - playBig / 2 - dp(8f) - timesH
+    val waveBottom = timesTop - dp(8f)
     val waveTop = waveBottom - waveH
     // Namida's two lines, both in its medium style, the song over its artist: the song at 20, the artist at 15 (14.5 and 12.5 small).
-    val titleBig = with(d) { 20.nsp.toPx() }
-    val titleMini = with(d) { 14.5.nsp.toPx() }
+    val titleBig = with(d) { (if (compact) 20.nsp else 24.nsp).toPx() }
+    val titleMini = with(d) { 14.sp.toPx() }
     val artistBig = with(d) { 15.nsp.toPx() }
-    val artistMini = with(d) { 12.5.nsp.toPx() }
+    val artistMini = with(d) { 12.sp.toPx() }
     /** The heart beside the two lines, in the full player: 32 across. */
     val heart = dp(48f)
     val textBigH = titleBig * 1.3f + artistBig * 1.35f + dp(4f)
-    val textBigTop = waveTop - dp(18f) - textBigH
+    val textBigTop = waveTop - dp(if (compact) 12f else 18f) - textBigH
     private val artAreaTop = topRowTop + topRowH + dp(6f)
-    private val artAreaBottom = textBigTop - dp(16f)
-    val artBig = min(w - dp(40f), artAreaBottom - artAreaTop).coerceAtLeast(dp(120f))
-    val artBigX = (w - artBig) / 2
+    private val artAreaBottom = if (landscape) h - navBottom - dp(20f) else textBigTop - dp(16f)
+    private val artAreaWidth = if (landscape) contentLeft else w
+    val artBig = min(artAreaWidth - dp(40f), artAreaBottom - artAreaTop).coerceAtLeast(dp(24f))
+    val artBigX = (artAreaWidth - artBig) / 2
     val artBigY = artAreaTop + ((artAreaBottom - artAreaTop) - artBig) / 2
 
     /** The mini row's measures, laid along [top] from [left] to [right]. */
     inner class Row(val top: Float, val left: Float, val right: Float) {
         val artX = left + miniPad
         val artY = top + miniPad
-        val nextX = right - dp(6f) - dp(40f)
-        val playX = nextX - playMini
-        val prevX = playX - dp(40f)
+        val nextX = right - dp(4f) - dp(48f)
+        val playX = nextX - dp(4f) - playMini
+        val prevX = playX - dp(48f)
         val cy = top + miniH / 2
-        val textX = left + miniH
-        val textW = prevX - dp(6f) - textX
+        val textX = artX + miniArt + dp(12f)
+        val textW = (playX - dp(8f) - textX).coerceAtLeast(dp(1f))
         val titleTop = cy - (titleMini * 1.3f + artistMini * 1.3f) / 2
         val artistTop = titleTop + titleMini * 1.32f
         /** Where the songs slide sideways in the mini row: up to its buttons, never under them. */
-        val slideRight = prevX - dp(2f)
+        val slideRight = playX - dp(4f)
     }
 
     val miniRow = Row(miniTop, side, w - side)
@@ -504,6 +515,7 @@ fun NowPlaying(
     statusTop: Dp,
     navBottom: Dp,
     lift: Dp,
+    surfaceAlbumId: String? = null,
     onOpenAlbum: (TrackDto) -> Unit,
 ) {
     val view = LocalView.current
@@ -522,10 +534,11 @@ fun NowPlaying(
     val bigCover = rememberCover(cur.albumId, big = true)
     val tintTarget = (if (bigCover != null) Covers.tint(cur.albumId) else null) ?: Covers.madeUp(cur.album)
     val tint by animateColorAsState(tintTarget, tween(600), label = "tint")
-    // The player black (white in the light theme) as the library is; the cover's colour only
-    // glows behind the cover.
+    // Artwork colors open with the player; the collapsed shelf keeps the library's plain surface.
     val basePalette = LocalPalette.current
-    val nc = rememberCleanColors()
+    val nc = rememberArtworkColors(cur.albumId, tintedSurface = true)
+    val collapsed = if (surfaceAlbumId != null) rememberArtworkColors(surfaceAlbumId, tintedSurface = true) else rememberCleanColors()
+    val expandedSurface = lerp(nc.bg, nc.secondaryContainer, 0.28f)
     val palette = remember(nc, basePalette) { nc.asPalette(basePalette) }
     val favourites = androidx.compose.ui.platform.LocalContext.current.container.favourites
     val hearts by favourites.ids.collectAsState()
@@ -567,7 +580,7 @@ fun NowPlaying(
     // scrub redraws the label and nothing else.
     val seek = remember { mutableStateOf<Long?>(null) }
     // A seek being dragged along the mini player's top edge: how far through the song, or null.
-    val miniSeek = remember { mutableStateOf<Float?>(null) }
+    val miniSeek = remember(cur.id) { mutableStateOf<Float?>(null) }
     // The sound controls, opened from the bottom row.
     var sound by remember { mutableStateOf(false) }
     var equalizer by remember { mutableStateOf(false) }
@@ -628,8 +641,7 @@ fun NowPlaying(
                     val radius = lerp(g.miniRadius, 0f, t.cp)
                     shape = RectShape(r, radius)
                     clip = true
-                    // Namida's panel shadow: soft, a little deeper as it opens.
-                    shadowElevation = g.dp(10f) * (1f - t.under * 4f).coerceIn(0f, 1f) * (1f - t.cp)
+                    shadowElevation = 0f
                     alpha = (1f + (t.under - 0.04f).coerceAtLeast(0f) * -9f).coerceIn(0f, 1f)
                     ambientShadowColor = nc.shadow.copy(alpha = 0.2f + 0.1f * t.cp)
                     spotShadowColor = nc.shadow.copy(alpha = 0.2f + 0.1f * t.cp)
@@ -637,30 +649,20 @@ fun NowPlaying(
                 .drawBehind {
                     val t = Terms(motion.p, motion.bounceUp)
                     val r = panelRect(g, t)
-                    // The mini player on the raised surface, the player itself on black (or white).
-                    drawRect(lerp(nc.cardColor, nc.bg, t.cp.coerceIn(0f, 1f)), Offset(r.left, r.top), Size(r.width, r.height))
-                    // The cover's colour, as a glow spreading from behind the cover as it opens; it
-                    // dims as the queue rises over it.
-                    val glowA = (if (nc.dark) 0.42f else 0.22f) * t.bcp.coerceIn(0f, 1f) * (1f - t.qcp.coerceIn(0f, 1f))
-                    if (glowA > 0.005f) {
-                        val a = artBox(g, t)
-                        val c = Offset(a[0] + a[2] / 2, a[1] + a[2] * 0.45f)
-                        drawRect(
-                            Brush.radialGradient(listOf(tint.copy(alpha = glowA), tint.copy(alpha = glowA * 0.35f), Color.Transparent), c, a[2] * 1.15f),
-                            Offset(r.left, r.top), Size(r.width, r.height),
-                        )
-                    }
-                    // A hairline round the mini player, gone as it opens.
-                    val edge = (1f - t.cp * 4f).coerceIn(0f, 1f)
-                    if (edge > 0f) drawRoundRect(
-                        nc.onSurface.copy(alpha = 0.12f * edge), Offset(r.left + 0.5f, r.top + 0.5f), Size(r.width - 1f, r.height - 1f),
-                        CornerRadius(g.miniRadius), style = androidx.compose.ui.graphics.drawscope.Stroke(1f),
-                    )
+                    val colorProgress = t.bcp.coerceIn(0f, 1f) * (1f - t.qcp.coerceIn(0f, 1f))
+                    val liveSurface = lerp(expandedSurface, nc.secondaryContainer, pulse.floatValue * 0.08f)
+                    drawRect(lerp(collapsed.bg, liveSurface, colorProgress), Offset(r.left, r.top), Size(r.width, r.height))
                 }
                 // Keyed on the layout, so touches are judged where the mini player is now (it
                 // moves down in Music), not where it was when the player first showed.
                 .pointerInput(g) { playerGestures(g, motion, player, { around.value(it) }, { onDismiss.value() }) },
         ) {
+            Cover(cur.albumId, cur.album, Modifier.fillMaxSize().graphicsLayer {
+                val t = Terms(motion.p, motion.bounceUp)
+                alpha = t.mid * (1f - t.qcp) * if (nc.dark) 0.2f else 0.12f
+                scaleX = 1.3f; scaleY = 1.3f
+                renderEffect = androidx.compose.ui.graphics.BlurEffect(72.dp.toPx(), 72.dp.toPx())
+            }, radius = 0.dp, big = true)
             // The covers and titles slide within the mini row's own corner at first (short of
             // its buttons), and across the whole screen once the player is open.
             Box(Modifier.fillMaxSize().graphicsLayer {
@@ -701,8 +703,8 @@ fun NowPlaying(
                         ArtFace(t, radiusOf = {
                             val tm = Terms(motion.p, motion.bounceUp)
                             val sz = artBox(g, tm)[2]
-                            lerp(g.dp(6f), g.dp(14f), tm.bcp) * g.artBig / sz.coerceAtLeast(1f)
-                        }, glow = tint, glowOf = { Terms(motion.p, motion.bounceUp).bcp })
+                            lerp(g.dp(3f), g.dp(4f), tm.bcp) * g.artBig / sz.coerceAtLeast(1f)
+                        }, elevationOf = { Terms(motion.p, motion.bounceUp).bcp })
                     }
                 }
             }
@@ -727,20 +729,20 @@ fun NowPlaying(
                 active = { Terms(motion.p, motion.bounceUp).let { it.bcp > 0.9f && it.qcp < 0.1f } },
                 onScrub = { seek.value = it },
                 onSeek = { ms -> player.seekTo(ms) },
-                modifier = Modifier.placed(g.w - g.dp(40f), g.waveH) {
+                modifier = Modifier.placed(g.contentWidth - g.dp(40f), g.waveH) {
                     val t = Terms(motion.p, motion.bounceUp)
-                    floatArrayOf(g.dp(20f), g.waveTop + slideDown(g, t), 1f, t.slow)
+                    floatArrayOf(g.contentLeft + g.dp(20f), g.waveTop + slideDown(g, t), 1f, t.slow)
                 },
             )
-            SeekLabel(seek, state, Modifier.placed(g.w, g.dp(22f)) {
+            SeekLabel(seek, state, Modifier.placed(g.contentWidth, g.dp(22f)) {
                 val t = Terms(motion.p, motion.bounceUp)
-                floatArrayOf(0f, g.waveTop - g.dp(24f) + slideDown(g, t), 1f, if (seek.value != null) t.slow else 0f)
+                floatArrayOf(g.contentLeft, g.waveTop - g.dp(24f) + slideDown(g, t), 1f, if (seek.value != null) t.slow else 0f)
             })
 
-            // ---- times, either side of the controls
-            Times(state, tick, Modifier.placed(g.w - g.dp(40f), g.dp(20f)) {
+            // ---- timestamps have their own row below the waveform
+            Times(state, tick, Modifier.placed(g.contentWidth - g.dp(40f), g.timesH) {
                 val t = Terms(motion.p, motion.bounceUp)
-                floatArrayOf(g.dp(20f), g.ctrlY - g.dp(10f) + slideDown(g, t), 1f, t.fast)
+                floatArrayOf(g.contentLeft + g.dp(20f), g.timesTop + slideDown(g, t), 1f, t.fast)
             })
 
             // ---- previous, play, next: from the mini player's right to the middle
@@ -749,63 +751,10 @@ fun NowPlaying(
             }) { motion.toSong(-1, player) { around.value(it) } }
             PlayButton(state.playing, Modifier.placed(g.playBig, g.playBig) {
                 ctrlBox(g, Terms(motion.p, motion.bounceUp), 0)
-            }) { player.toggle() }
+            }, miniFill = { 1f - Terms(motion.p, motion.bounceUp).bcp }) { player.toggle() }
             TransportButton(BlazeIcons.NextSolid, "Next", Modifier.placed(g.playBig, g.playBig) {
                 ctrlBox(g, Terms(motion.p, motion.bounceUp), 1)
             }) { motion.toSong(1, player) { around.value(it) } }
-
-            // ---- the mini player's timeline along its foot: a thin bar with the time marked by a small
-            // upright one, which grows while it is dragged, with the time it would go to above it.
-            val timeText = androidx.compose.ui.text.rememberTextMeasurer()
-            val timeStyle = TextStyle(fontFamily = MusicType, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = nc.bg, fontFeatureSettings = "tnum")
-            Box(
-                Modifier.fillMaxSize().drawBehind {
-                    val t = Terms(motion.p, motion.bounceUp)
-                    val a = (1f - t.cp * 5f).coerceIn(0f, 1f)
-                    if (a <= 0f) return@drawBehind
-                    tick.longValue
-                    val s = live.value
-                    val g = geo.value
-                    val dragging = miniSeek.value
-                    // The song's length from the library until the player has read the file (a song
-                    // restored at launch, not yet started).
-                    val len = s.durationMs.takeIf { it > 0 } ?: s.current?.durationMs ?: 0L
-                    val f = (dragging ?: if (len > 0) s.positionNow().toFloat() / len else 0f).coerceIn(0f, 1f)
-                    val r = panelRect(g, t)
-                    val l = r.left + g.miniRadius; val w = r.width - g.miniRadius * 2
-                    val th = g.dp(3f)
-                    // Along the card's top edge, as a phone's mini player has it (it was along the foot).
-                    val cy = r.top + g.dp(6f)
-                    drawRoundRect(nc.onSurface.copy(alpha = 0.14f * a), Offset(l, cy - th / 2), Size(w, th), CornerRadius(th / 2))
-                    drawRoundRect(nc.onSurface.copy(alpha = 0.85f * a), Offset(l, cy - th / 2), Size(w * f, th), CornerRadius(th / 2))
-                    val bw = g.dp(if (dragging != null) 4f else 3f)
-                    val bh = g.dp(if (dragging != null) 15f else 10f)
-                    val x = l + w * f
-                    drawRoundRect(nc.onSurface.copy(alpha = a), Offset(x - bw / 2, cy - bh / 2), Size(bw, bh), CornerRadius(bw / 2))
-                    if (dragging != null && len > 0) {
-                        val label = timeText.measure(clock((dragging * len).toLong()) + " / " + clock(len), timeStyle)
-                        val pw = label.size.width + g.dp(12f)
-                        val ph = label.size.height + g.dp(4f)
-                        val px = (x - pw / 2).coerceIn(r.left + g.dp(6f), r.right - g.dp(6f) - pw)
-                        val py = cy - bh / 2 - g.dp(4f) - ph
-                        drawRoundRect(nc.onSurface.copy(alpha = 0.9f * a), Offset(px, py), Size(pw, ph), CornerRadius(ph / 2))
-                        drawText(label, topLeft = Offset(px + g.dp(6f), py + g.dp(2f)))
-                    }
-                },
-            )
-            // Where a finger takes the timeline: a strip along the mini player's top edge. A drag along
-            // it moves through the song (let go, and it goes there); a tap past the cover goes
-            // straight there. A drag up from it still opens the player. Out of the way otherwise.
-            Box(
-                Modifier
-                    .placed({ geo.value.w - geo.value.side * 2 }, g.dp(MINI_SCRUB_DP)) {
-                        val t = Terms(motion.p, motion.bounceUp)
-                        val g = geo.value
-                        if (t.cp > 0.02f || t.under > 0f) floatArrayOf(0f, g.h * 3f, 1f, 0f)
-                        else { val r = panelRect(g, t); floatArrayOf(r.left, r.top, 1f, 1f) }
-                    }
-                    .pointerInput(Unit) { miniScrub(geo, motion, miniSeek, { live.value.let { it.durationMs.takeIf { d -> d > 0 } ?: it.current?.durationMs ?: 0L } }, { ms -> player.seekTo(ms) }, { motion.haptic() }) },
-            )
 
             // ---- the top row: close, and where in the queue and which album
             TopRow(
@@ -826,9 +775,10 @@ fun NowPlaying(
                 onSound = { sound = true },
                 lyrics = lyrics,
                 onLyrics = { lyricsFull = true },
-                modifier = Modifier.placed(g.w, g.bottomRowH) {
+                showFileDetails = !g.compact,
+                modifier = Modifier.placed(g.contentWidth, g.bottomRowH) {
                     val t = Terms(motion.p, motion.bounceUp)
-                    floatArrayOf(0f, g.bottomRowTop + (1f - t.cp) * g.dp(100f) + slideDown(g, t), 1f, t.mid)
+                    floatArrayOf(g.contentLeft, g.bottomRowTop + (1f - t.cp) * g.dp(100f) + slideDown(g, t), 1f, t.mid)
                 },
             )
 
@@ -841,6 +791,39 @@ fun NowPlaying(
                 },
             )
         }
+        MiniPlayerTimeline(
+            surfaceColor = collapsed.bg,
+            env, state, tick, miniSeek,
+            widthPx = g.w - g.side * 2,
+            bounds = { panelRect(geo.value, Terms(motion.p, motion.bounceUp)) },
+            visibility = { val t = Terms(motion.p, motion.bounceUp); (1f - t.cp * 5f).coerceIn(0f, 1f) * (1f - t.under * 9f).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxSize().then(behindDialog),
+        )
+        // The 48dp target extends mainly above the shelf, keeping its transport buttons free.
+        // This sibling escapes the panel's clip; its visible rule still stays on the top edge.
+        val seekSeconds by remember(state) { derivedStateOf { tick.value; (state.positionNow() / 1000).toFloat() } }
+        val durationSeconds = (state.durationMs.takeIf { it > 0 } ?: cur.durationMs) / 1000f
+        Box(Modifier.then(behindDialog)
+            .placed({ geo.value.w - geo.value.side * 2 }, g.dp(MINI_SCRUB_DP)) {
+                val t = Terms(motion.p, motion.bounceUp)
+                val geometry = geo.value
+                if (t.cp > 0.02f || t.under > 0f) floatArrayOf(0f, geometry.h * 3f, 1f, 0f)
+                else { val r = panelRect(geometry, t); floatArrayOf(r.left, r.top - geometry.dp(40f), 1f, 1f) }
+            }
+            .semantics {
+                contentDescription = "Playback position"
+                progressBarRangeInfo = if (durationSeconds > 0f) ProgressBarRangeInfo(seekSeconds.coerceIn(0f, durationSeconds), 0f..durationSeconds) else ProgressBarRangeInfo.Indeterminate
+                setProgress { seconds ->
+                    if (durationSeconds <= 0f) false else {
+                        player.seekTo((seconds.coerceIn(0f, durationSeconds) * 1000).toLong()); true
+                    }
+                }
+            }
+            .pointerInput(cur.id) {
+                miniScrub(geo, motion, miniSeek,
+                    { live.value.let { it.durationMs.takeIf { d -> d > 0 } ?: it.current?.durationMs ?: 0L } },
+                    { ms -> player.seekTo(ms) }, { motion.haptic() }, { onDismiss.value() })
+            })
         // ---- Namida's full-page lyrics, over the whole player
         androidx.compose.animation.AnimatedVisibility(
             lyricsFull,
@@ -906,13 +889,13 @@ private fun FullLyrics(
         Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(tint.copy(alpha = 0.32f), Color.Transparent), Offset(0f, 0f), 1400f)))
         Column(Modifier.fillMaxSize().padding(top = statusTop, bottom = navBottom)) {
             Row(Modifier.fillMaxWidth().height(72.dp).padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(cur.albumId, cur.album, Modifier.size(46.dp), radius = 6.dp)
+                Cover(cur.albumId, cur.album, Modifier.size(46.dp), radius = MusicShape.Thumb)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(cur.title, style = TextStyle(fontFamily = MusicType, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(cur.artist, style = TextStyle(fontFamily = MusicType, fontSize = 14.sp, color = Color.White.copy(alpha = 0.6f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)).clickable(onClick = onClose),
+                    Modifier.size(48.dp).clip(MusicShape.Control).clickable(onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Iconsax.Down, "Back to the player", tint = Color.White, modifier = Modifier.size(20.dp)) }
             }
@@ -950,8 +933,8 @@ private fun FullLyrics(
                 )
                 SeekLabel(seek, state, Modifier.fillMaxWidth().height(22.dp).offset(y = (-24).dp).graphicsLayer { alpha = if (seek.value != null) 1f else 0f })
             }
-            Box(Modifier.fillMaxWidth().height(92.dp), contentAlignment = Alignment.Center) {
-                Times(state, tick, Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+            Times(state, tick, Modifier.fillMaxWidth().heightIn(min = 24.dp).padding(horizontal = 20.dp))
+            Box(Modifier.fillMaxWidth().height(76.dp), contentAlignment = Alignment.Center) {
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     TransportButton(BlazeIcons.PreviousSolid, "Previous", Modifier.size(52.dp), onClick = onPrev)
                     PlayButton(state.playing, Modifier.size(58.dp), onClick = onToggle)
@@ -1004,7 +987,7 @@ private fun textBox(g: Geo, t: Terms, s: Float, slot: Int, title: Boolean): Floa
     val dip = t.under * g.dp(240f)
     val lift = t.over * g.h * 0.35f
     val scale = if (title) lerp(g.titleMini / g.titleBig, 1f, t.bcp) else lerp(g.artistMini / g.artistBig, 1f, t.bcp)
-    val x = lerp(row.textX, g.dp(24f), t.bcp)
+    val x = lerp(row.textX, g.contentLeft + g.dp(24f), t.bcp)
     val bigTitleTop = g.textBigTop
     val y = if (title) lerp(row.titleTop + dip, bigTitleTop - lift, t.bcp)
     else lerp(row.artistTop + dip, bigTitleTop + g.titleBig * 1.3f + g.dp(4f) - lift, t.bcp)
@@ -1031,7 +1014,7 @@ private fun slideSpacing(g: Geo, t: Terms, art: Float): Float {
 private fun textWidth(g: Geo, t: Terms, title: Boolean): Float {
     val row = rowOf(g, t)
     val scale = if (title) lerp(g.titleMini / g.titleBig, 1f, t.bcp) else lerp(g.artistMini / g.artistBig, 1f, t.bcp)
-    return lerp(row.textW, g.w - g.dp(44f) - g.heart, t.bcp) / scale
+    return lerp(row.textW, g.contentWidth - g.dp(44f) - g.heart, t.bcp) / scale
 }
 
 /** Previous (-1), play (0), next (1): along the mini row's right, or big in the middle. */
@@ -1039,16 +1022,16 @@ private fun ctrlBox(g: Geo, t: Terms, which: Int): FloatArray {
     val row = rowOf(g, t)
     val big = g.playBig
     val laid = big
-    val miniSize = if (which == 0) g.playMini else g.dp(40f)
+    val miniSize = g.playMini
     val size = lerp(miniSize, big, t.bcp)
-    val miniCx = when (which) { -1 -> row.prevX + g.dp(20f); 0 -> row.playX + g.playMini / 2; else -> row.nextX + g.dp(20f) }
+    val miniCx = when (which) { -1 -> row.prevX + miniSize / 2; 0 -> row.playX + g.playMini / 2; else -> row.nextX + miniSize / 2 }
     // Namida's previous, play and next sit side by side, each 68 across.
-    val bigCx = g.w / 2 + which * big
+    val bigCx = g.contentLeft + g.contentWidth / 2 + which * big
     val dip = t.under * g.dp(240f)
     val cx = lerp(miniCx, bigCx, t.bcp)
     val cy = lerp(row.cy + dip, g.ctrlY + slideDown(g, t), t.bcp)
-    val a = if (which == 0) 1f else 1f - t.qcp
-    return floatArrayOf(cx - size / 2, cy - size / 2, size / laid, a)
+    val a = when (which) { 0 -> 1f; -1 -> t.bcp * (1f - t.qcp); else -> 1f - t.qcp }
+    return floatArrayOf(cx - size / 2, if (a < 0.01f) g.h * 3f else cy - size / 2, size / laid, a)
 }
 
 /** A rounded box at [r] on an otherwise full-screen layer: what the panel clips its pieces to. */
@@ -1113,7 +1096,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.playerGe
 }
 
 /** How tall the strip along the mini player's top edge that takes the timeline is. */
-private const val MINI_SCRUB_DP = 18f
+private const val MINI_SCRUB_DP = 48f
 
 /**
  * The mini player's timeline under a finger: sideways it scrubs ([seek] follows, and the song goes
@@ -1127,6 +1110,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.miniScru
     duration: () -> Long,
     onSeek: (Long) -> Unit,
     tick: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
@@ -1134,32 +1118,65 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.miniScru
         if (motion.p > 0.02f || duration() <= 0) return@awaitEachGesture
         val g = geo.value
         val r = panelRect(g, Terms(motion.p, motion.bounceUp))
-        val l = g.miniRadius
-        val w = r.width - g.miniRadius * 2
+        val l = g.dp(12f)
+        val w = r.width - l * 2
         fun at(x: Float) = ((x - l) / w).coerceIn(0f, 1f)
         var moved = Offset.Zero
         var scrubbing = false
-        while (true) {
-            val ev = awaitPointerEvent()
-            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
-            if (!ch.pressed) {
-                val f = seek.value
-                when {
-                    scrubbing && f != null -> { ch.consume(); onSeek((f * duration()).toLong()) }
-                    !scrubbing && moved.getDistance() < slop && ch.position.x > g.miniPad + g.miniArt + g.dp(8f) -> {
-                        ch.consume(); onSeek((at(ch.position.x) * duration()).toLong())
+        var cancelled = false
+        var expanding = false
+        var settled = false
+        val velocity = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
+        // Touch previews the destination; only a tap or completed horizontal drag commits it.
+        seek.value = at(down.position.x)
+        try {
+            while (true) {
+                val ev = awaitPointerEvent()
+                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                if (!ch.pressed) {
+                    if (expanding) {
+                        ch.consume()
+                        motion.release(velocity.calculateVelocity().y, onDismiss)
+                        settled = true
+                        break
+                    }
+                    val f = seek.value
+                    when {
+                        !cancelled && scrubbing && f != null -> { ch.consume(); onSeek((f * duration()).toLong()) }
+                        !cancelled && !scrubbing && moved.getDistance() < slop -> {
+                            ch.consume(); onSeek((at(ch.position.x) * duration()).toLong())
+                        }
+                    }
+                    break
+                }
+                velocity.addPosition(ch.uptimeMillis, ch.position)
+                if (expanding) { motion.dragBy(-ch.positionChange().y); ch.consume(); continue }
+                if (cancelled) { ch.consume(); continue }
+                if (ch.isConsumed && !scrubbing) break
+                if (!scrubbing) {
+                    moved += ch.positionChange()
+                    if (abs(moved.x) > slop && abs(moved.x) > abs(moved.y)) { scrubbing = true; tick() }
+                    else if (abs(moved.y) > slop) {
+                        seek.value = null
+                        expanding = true
+                        motion.dragStart()
+                        motion.dragBy(-moved.y)
+                        ch.consume()
+                        continue
                     }
                 }
-                break
+                if (scrubbing) {
+                    ch.consume()
+                    if (down.position.y - ch.position.y > g.dp(52f)) {
+                        cancelled = true
+                        seek.value = null
+                    } else seek.value = at(ch.position.x)
+                }
             }
-            if (!scrubbing) {
-                moved += ch.positionChange()
-                if (abs(moved.x) > slop && abs(moved.x) > abs(moved.y)) { scrubbing = true; tick() }
-                else if (abs(moved.y) > slop) break
-            }
-            if (scrubbing) { ch.consume(); seek.value = at(ch.position.x) }
+        } finally {
+            seek.value = null
+            if (expanding && !settled) motion.release(0f, onDismiss)
         }
-        seek.value = null
     }
 }
 
@@ -1170,7 +1187,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.miniScru
  * follow it. [veil]: with the lyrics over it, as Namida's: blurred, under a faint veil of [veilColor].
  */
 @Composable
-private fun ArtFace(t: TrackDto, radiusOf: () -> Float, glow: Color, glowOf: () -> Float) {
+private fun ArtFace(t: TrackDto, radiusOf: () -> Float, elevationOf: () -> Float) {
     val img = rememberCover(t.albumId, big = true)
     Box(
         Modifier.fillMaxSize()
@@ -1178,9 +1195,9 @@ private fun ArtFace(t: TrackDto, radiusOf: () -> Float, glow: Color, glowOf: () 
                 val r = radiusOf()
                 shape = RoundedCornerShape(r)
                 clip = true
-                shadowElevation = 24.dp.toPx() * glowOf()
-                ambientShadowColor = glow.copy(alpha = 0.5f)
-                spotShadowColor = glow
+                shadowElevation = 8.dp.toPx() * elevationOf().coerceIn(0f, 1f)
+                ambientShadowColor = Color.Black.copy(alpha = 0.12f)
+                spotShadowColor = Color.Black.copy(alpha = 0.2f)
             },
     ) {
         if (img != null) androidx.compose.foundation.Image(img, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
@@ -1192,7 +1209,8 @@ private fun ArtFace(t: TrackDto, radiusOf: () -> Float, glow: Color, glowOf: () 
 @Composable
 private fun TitleLine(text: String, sizePx: Float, modifier: Modifier, second: Boolean = false) {
     val d = LocalDensity.current
-    val style = with(d) { Nm.medium.copy(fontSize = sizePx.toSp()) }
+    val base = if (second) Nm.small else Nm.medium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    val style = with(d) { base.copy(fontSize = sizePx.toSp()) }
     Box(modifier) {
         Text(text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, softWrap = false, modifier = Modifier.fillMaxWidth())
     }
@@ -1203,9 +1221,15 @@ private fun TitleLine(text: String, sizePx: Float, modifier: Modifier, second: B
  * The two cross-fade into each other.
  */
 @Composable
-private fun PlayButton(playing: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PlayButton(playing: Boolean, modifier: Modifier, miniFill: () -> Float = { 0f }, onClick: () -> Unit) {
+    val nc = Nm.c
     Box(modifier) {
-        Box(Modifier.fillMaxSize().pressable(CircleShape, scaleTo = 0.88f, onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().drawBehind {
+            val full = (1f - miniFill()).coerceIn(0f, 1f)
+            val inset = 4.dp.toPx()
+            drawRoundRect(nc.secondaryContainer.copy(alpha = full), Offset(inset, inset),
+                Size(size.width - inset * 2, size.height - inset * 2), androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+        }.pressable(MusicShape.Control, scaleTo = 0.94f, onClick = onClick), contentAlignment = Alignment.Center) {
             AnimatedContent(
                 playing,
                 transitionSpec = {
@@ -1214,8 +1238,9 @@ private fun PlayButton(playing: Boolean, modifier: Modifier, onClick: () -> Unit
                 },
                 label = "playpause",
             ) { on ->
-                Icon(if (on) BlazeIcons.Pause else BlazeIcons.Play, if (on) "Pause" else "Play", tint = Nm.c.onSurface,
-                    modifier = Modifier.size(46.dp))
+                val fill = miniFill()
+                Icon(if (on) BlazeIcons.Pause else BlazeIcons.Play, if (on) "Pause" else "Play", tint = lerp(nc.primary, nc.onSurface, fill),
+                    modifier = Modifier.size(lerp(46f, 30f, fill).dp))
             }
         }
     }
@@ -1290,11 +1315,11 @@ private fun SeekLabel(seek: State<Long?>, state: PhonePlayer.State, modifier: Mo
 private fun TopRow(index: Int, count: Int, album: String, onClose: () -> Unit, onAlbum: () -> Unit, modifier: Modifier) {
     val nc = Nm.c
     Row(modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(46.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(MusicShape.Control).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             Icon(Iconsax.Down, "Close the player", tint = nc.onSecondaryContainer, modifier = Modifier.size(22.dp))
         }
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onAlbum).padding(horizontal = 8.dp, vertical = 4.dp),
+            Modifier.weight(1f).clip(MusicShape.Control).clickable(onClick = onAlbum).padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("${index + 1}/$count", style = Nm.small.copy(fontFeatureSettings = "tnum"))
@@ -1319,37 +1344,25 @@ private fun BottomRow(
     onSound: () -> Unit,
     lyrics: dev.periy.bridge.server.ShownLyrics?,
     onLyrics: () -> Unit,
+    showFileDetails: Boolean = true,
     modifier: Modifier,
 ) {
     val nc = Nm.c
-    Row(modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        // What the file is, as it is: FLAC · 16-bit · 44.1 kHz · 968 kbps, on a faint pill, in
-        // the room the buttons leave. It keeps its size whatever the phone's text size, and stays
-        // on one line: the bitrate gives way first, then the type gets a little smaller.
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            var level by remember(info) { mutableStateOf(0) }
-            val d = LocalDensity.current
-            val line = info?.let { formatLine(it, state.current?.mime.orEmpty(), kbps = level == 0) }
-                ?: state.current?.mime?.let(::formatBadge).orEmpty()
-            if (line.isNotEmpty()) Text(
-                line,
-                onTextLayout = { if (it.hasVisualOverflow && level < 2) level++ },
-                style = TextStyle(fontFamily = MusicType, fontSize = with(d) { (if (level < 2) 12f else 10.5f).dp.toSp() }, fontWeight = FontWeight.SemiBold,
-                    color = nc.onSurface.copy(alpha = 0.8f), fontFeatureSettings = "tnum"),
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(nc.onSurface.copy(alpha = 0.1f)).padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+    Column(modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+        val line = info?.let { formatLine(it, state.current?.mime.orEmpty()) }
+            ?: state.current?.mime?.let(::formatBadge).orEmpty()
+        if (showFileDetails) Text(line, style = Nm.small.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"),
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            RepeatButton(state.repeat, state.repeatTimes, onRepeat, onRepeatTimes)
+            SleepButton()
+            RowButton(Iconsax.Sound, "Sound: pitch, speed and volume", size = 21.dp, onClick = onSound)
+            Box(
+                Modifier.size(48.dp).pressable(MusicShape.Control, scaleTo = 0.96f, ripple = false, onClick = onLyrics)
+                    .semantics { contentDescription = "Lyrics" },
+                contentAlignment = Alignment.Center,
+            ) { LyricsIcon(true, lyrics, nc.onSecondaryContainer) }
         }
-        RepeatButton(state.repeat, state.repeatTimes, onRepeat, onRepeatTimes)
-        SleepButton()
-        RowButton(Iconsax.Sound, "Sound: pitch, speed and volume", size = 21.dp, onClick = onSound)
-        // The lyrics button, after the sound controls: opens the lyrics, full screen.
-        Box(
-            Modifier.size(44.dp).pressable(CircleShape, scaleTo = 0.85f, ripple = false, onClick = onLyrics)
-                .semantics { contentDescription = "Lyrics" },
-            contentAlignment = Alignment.Center,
-        ) { LyricsIcon(true, lyrics, nc.onSecondaryContainer) }
-        Spacer(Modifier.width(6.dp))
     }
 }
 
@@ -1423,7 +1436,7 @@ private fun RepeatButton(mode: PhonePlayer.Repeat, times: Int, onPick: (PhonePla
     val iconColour = nc.main.copy(alpha = 120 / 255f).compositeOver(nc.onSurface)
     Box {
         Box(
-            Modifier.size(44.dp).pressable(CircleShape, scaleTo = 0.85f, ripple = false) { open = !open }
+            Modifier.size(48.dp).pressable(MusicShape.Control, scaleTo = 0.96f, ripple = false) { open = !open }
                 .semantics { contentDescription = repeatLabel(mode, times).let { if (it.startsWith("Repeat")) it else "Repeat: " + it.replaceFirstChar(Char::lowercase) } },
             contentAlignment = Alignment.Center,
         ) { RepeatIcon(mode, times, nc.onSecondaryContainer) }
@@ -1432,7 +1445,7 @@ private fun RepeatButton(mode: PhonePlayer.Repeat, times: Int, onPick: (PhonePla
             PhonePlayer.Repeat.entries.filter { it != PhonePlayer.Repeat.TIMES }.forEach { m ->
                 val on = m == mode
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp).clip(MusicShape.Row)
                         .background(if (on) nc.main.copy(alpha = 0.2f) else Color.Transparent)
                         .clickable { onPick(m); close() }
                         .padding(8.dp),
@@ -1454,7 +1467,7 @@ private fun RepeatButton(mode: PhonePlayer.Repeat, times: Int, onPick: (PhonePla
 /** One of the bottom row's buttons: the icon alone, in the row's colour. */
 @Composable
 private fun RowButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, size: Dp = 20.dp, onClick: () -> Unit) {
-    Box(Modifier.size(44.dp).pressable(CircleShape, scaleTo = 0.85f, ripple = false, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).pressable(MusicShape.Control, scaleTo = 0.96f, ripple = false, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = Nm.c.onSecondaryContainer, modifier = Modifier.size(size))
     }
 }

@@ -357,7 +357,7 @@ internal fun QueuePanel(
     val hearts by favourites.ids.collectAsState()
     Box(modifier) {
         // Namida's queue: a sheet with corners of 32, its header washed in the song's colour.
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(nc.bg)) {
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).background(nc.bg)) {
             QueueHeader(state, onShuffle = { player.setShuffle(!state.shuffle) }, onClose = { motion.expand() })
             LazyColumn(
                 Modifier.weight(1f).nestedScroll(pull),
@@ -498,10 +498,10 @@ private fun QueueRow(
             Spacer(Modifier.width(16.dp))
             Box(
                 Modifier.size(46.dp).graphicsLayer { scaleX = shrink; scaleY = shrink }
-                    .clip(RoundedCornerShape(6.dp)).border(0.5.dp, line, RoundedCornerShape(6.dp)),
+                    .clip(RoundedCornerShape(MusicShape.Thumb)),
                 contentAlignment = Alignment.Center,
             ) {
-                Cover(t.albumId, t.album, Modifier.fillMaxSize(), radius = 6.dp)
+                Cover(t.albumId, t.album, Modifier.fillMaxSize(), radius = MusicShape.Thumb)
             }
             Spacer(Modifier.width(14.dp))
             Row(
@@ -604,7 +604,7 @@ internal fun SoundSheet(player: PhonePlayer, state: PhonePlayer.State, fade: Mut
                 .widthIn(max = 428.dp)
                 .fillMaxWidth()
                 .graphicsLayer { val k = 0.96f * (1f - 0.06f * swipe.progress.value); scaleX = k; scaleY = k }
-                .clip(RoundedCornerShape(24.dp))
+                .clip(MusicShape.Panel)
                 .background(nc.dialog)
                 .pointerInput(Unit) { detectTapGestures { } }
                 .verticalScroll(rememberScrollState()),
@@ -662,7 +662,7 @@ internal fun SoundSheet(player: PhonePlayer, state: PhonePlayer.State, fade: Mut
                 // The equalizer: what it is set to, and a tap opens it.
                 val eq by androidx.compose.ui.platform.LocalContext.current.container.eq.state.collectAsState()
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onEqualizer)
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(MusicShape.Control).clickable(onClick = onEqualizer)
                         .padding(start = 4.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -747,7 +747,7 @@ private fun SoundLine(
     val nc = Nm.c
     Row(
         Modifier.fillMaxWidth().padding(vertical = 2.dp, horizontal = 8.dp)
-            .then(if (onTap != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onTap).padding(vertical = 6.dp) else Modifier)
+            .then(if (onTap != null) Modifier.clip(MusicShape.Control).clickable(enabled = enabled, onClick = onTap).padding(vertical = 6.dp) else Modifier)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -785,7 +785,7 @@ private fun SoundLine(
 private fun SoundChip(text: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit, mark: @Composable () -> Unit) {
     val nc = Nm.c
     Row(
-        Modifier.clip(RoundedCornerShape(7.2.dp)).background(nc.secondaryContainer.copy(alpha = if (on) 0.5f else 0.2f))
+        Modifier.clip(MusicShape.Row).background(nc.secondaryContainer.copy(alpha = if (on) 0.5f else 0.2f))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 7.56.dp, vertical = 3.78.dp)
             .semantics { stateDescription = if (on) "On" else "Off" },

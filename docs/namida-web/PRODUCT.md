@@ -1,0 +1,59 @@
+# Namida browser music
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+web
+
+## Users and purpose
+The personal music and local-video library on the connected Android phone, accessible through PhoneBridge on computers and smaller touch screens. The user wants the browser to match the actual embedded Namida app's features, settings, and visual character as closely as possible.
+
+## Confirmed direction
+The later 2026-10-22 artist-page references take precedence for web artist pages and release tiles: use a centred photographic portrait, a soft neutral blurred backdrop, compact Top songs beside the latest local release, and unboxed horizontal Albums / Singles & EPs shelves. Keep real local data and PhoneBridge navigation; do not add Apple branding, online radio, fabricated release classifications, charts, biographies, or follow actions. Native phone library screens retain Namida.
+
+The requested browser player separates the seek waveform from an analyser-driven wave at the bottom. The seek waveform stays still apart from progress and seeking. Reduced-motion and paused playback use a quiet baseline. Lyrics follow exported native fullscreen font/effect preferences; a browser-specific visible-line control offers 3/5/7/9/all. This extra layout preference is local to the browser, while the effects action edits the actual shared phone preference.
+
+The earlier restoration direction governs the native app and unchanged web surfaces: use original Namida and remove YouTube. It superseded the custom top seek bands, 80/96/130px mini-player variants, custom selection/theme edits, relocated native floating controls, and enlarged immersive lyric direction. The later artist/player exceptions above follow the user's newer references.
+
+The native interface is restored from pinned upstream `fa6b4778450b1f38cb240146fc81ae02aaa9c15a`. The browser mirrors the original mini-player: 82px height, progress at the bottom, 58px art, and a 44px circular play control. Browser lyrics use the original scale direction: 15px on a phone and 15–26px in the wide view, multiplied by the shared lyric scale. The native mini-player is 82dp with bottom progress, 58dp visible art, a 44dp play disc, and a 90dp clearance base; native lyrics use 15sp normal and 26sp large bases. Original native themes, library tiles, player widgets, lyrics and floating actions govern the native surface. Full-player loudness and functional browser Playing next/paused reflow remain.
+
+## Scope and truth
+The current browser includes Home, albums and artists/details, tracks, favourites, playlists, smart playlists, local videos, folders, genres, moods, tags, ratings, languages, history, most played, queues, statistics, search/filter/sort, track information, selection actions, music settings, and the compact/full players. Playlists, smart rules, favourites, saved queues, history, ratings, tags, and moods use native phone data and commands. The browser can import/export an M3U against available phone tracks; that is narrower than the phone's complete import/backup workflows. Local video uses a phone MediaStore catalogue, thumbnails, and byte-range streaming, with browser playback and phone handoff.
+
+Music settings now use the actual native `SettingEntry` tree through `SettingsSearchController.browserPresentation` and the `PhoneBridgeMusicController` snapshot. The inspected, validated snapshot contains 248 typed settings, including colors, lists, maps, and nullable booleans. That count describes the current sample and may vary by platform or version; it is not an invariant. The original seven pages retain their native order, titles, icons where supplied, option labels, visibility, availability, dependencies, and modified state: Theme, Indexer, Playback, Customizations, Extras, Backup & Restore, Advanced. Typed saves pass through native validation/codecs and reset behavior; native-only flows expose an explicit “Open on the phone” action that opens the real native settings page and title through the paired `openSettings` command. This is not a claim that every native entry is editable in a browser.
+
+Shared phone preferences currently affect browser theme mode, artwork/static color and pitch black, library font scaling, selected corner radii, album grid count, row height, search fields, lyric enablement/scale, mapped library navigation, and animation preferences. The browser refreshes native state every five seconds while visible and active, pausing periodic refresh during open dialogs and protecting focused/dirty settings from replacement. Browser audio remains `HTMLAudioElement`. Browser equalizer and sleep timer are separate from the phone's equalizer and sleep timer; each control must identify its target. Preserve lyrics, native handoff, and other PhoneBridge tools, including Home, Phones, Map, Cameras, Files, Alerts, Settings, and Monitor.
+
+The visual authority is actual Namida source pinned at `fa6b4778450b1f38cb240146fc81ae02aaa9c15a` plus the current phone integration. The browser is an HTML/JavaScript adaptation, not the unchanged Flutter runtime. The user's ultimate one-to-one goal is not yet complete. OS widgets, app icons, permission/system pickers, native maintenance, complete import/backup flows, party/sync, advanced mixes, and other native-only operations remain on the phone. Several browser Home shelves are assembled or approximated from available library/history/queue data; the native mixes algorithm and every configured Home shelf are not reproduced. Exporting a setting does not mean its native runtime behavior exists in the browser.
+
+YouTube UI, startup initialization, and playback are disabled in this integration, including the advanced yt-dlp repair entry. Dormant vendor types/code remain for compilation. Do not advertise online playback, remote feature parity, private Namico login, or membership services.
+
+## Delivery
+One self-contained canonical Android asset, `app/src/main/assets/bridge.html`, serves local access, website/tunnel access, and `/classic` bookmarks. The development desktop-client, phone-settings, artist-player and reference-library scripts/styles are inlined into this asset. No external frontend dependencies are introduced. Artwork, track information, settings, collections, video bytes, and loudness data come from the connected phone. Native mutations use the paired phone API. Preview fixtures and their track counts are test data, not a representation of the user's full library.
+
+The user's latest screenshot correction applies the neutral photographic web reference across the shared shell and music views. Artists initially sort by highest track count. All release previews support vertical Show all/Show fewer expansion without leaving the page. Nine marked destinations are omitted from web navigation (Smart playlists, Videos, Folders, Moods, Tags, Rating, Languages, History, Queue); native data and player queue functions remain available. These are explicit browser presentation differences from the earlier mapped-native navigation checkpoint.
+
+## Validation targets
+Current recorded captures are under `.impeccable/review/namida-web-expanded`: shared settings at 1440/390, shared theme at 1440, confirmed immersive lyrics at 2559/1440/390, desktop library, and final Playing next views. Stored API checks are `tmp/namida-web/native-api-validation.json`, `expanded-api-validation.json`, `playback-api-validation.json`, and `shared-settings-validation.json`. They cover native setting round trips/rejections, collection mutations, native track metadata, equalizer/timer operations, local-video ranges/thumbnails, and persistence. Earlier check files contain earlier schema counts; the shared-settings result is the current 248-setting result.
+
+The existing design detector output contains 64 findings, largely host/advisory or source-pinned exceptions; it is not a clean release verdict. Earlier bounded expansion checks confirmed native settings/data and Create Backup handoff. The latest original-UI restoration has its own source/build record and does not inherit an all-parity or physical-installation verdict from that earlier increment. Continue checking 1440/2559 desktop and 390 touch layouts, light/dark/pitch-black, real art, audio state, keyboard seeking, shared setting effects, native handoff, focus, and overflow. Captures and API summaries do not establish universal native/browser parity.
+
+
+## Original-UI restoration checkpoint
+`tmp/namida-web/original-restore/native-source-validation.json` records eight UI files byte-identical to the pinned source and two differing only for YouTube visibility gates. The latest captures are `original-native.png`, `original-native-expanded.png`, `original-browser-desktop.png`, `original-browser-mobile.png`, and `original-browser-expanded.png` in the expanded review directory. Earlier custom mini-player/immersive captures are historical.
+
+The original fast build passed and is saved at `releases/namida-original-2026-10-21/localhost8787-namida-original.apk`. Its `validation.json` confirms the packaged browser asset matches source. This restored APK was installed on the physical phone and phone-served browser routes were verified on 2026-10-22. Shared native data/settings and the browser adaptation remain subject to the capability gaps above.
+
+
+## Playback correction
+Opening Music or restoring its paused queue must not start playback. The native queue wrapper must forward `startPlaying`, and a repeated paused restore must bypass the user-tap Play/Pause toggle. Explicit Shuffle chooses a shuffled starting song, while tapping a particular song with shuffle enabled keeps that selection. Most played floating actions resolve their actual collection.
+
+The latest requested full-player behavior is lyrics by default with Show queue, preserving line glow and word bump. Album position belongs in the expanded header; queue position belongs in queue views. Home uses real square artwork shelves and recent queue/album/artist data, with correctly shaped mapped bottom tabs and reserved compact-player clearance.
+
+Back restarts the current song at or after three seconds. A press near the beginning goes to the previous song; the first song restarts instead of wrapping unexpectedly. The existing replay preference is enabled once for this requested update, then remains user-changeable and shared with the browser. Its threshold is independent of seek-step duration. Browser paused-stream position is retained. Native shuffle previews and transport use one stable order so Back returns to the actual preceding song and Next matches its preview. Manual Next at the end leaves playback intact unless queue looping is enabled.
+
+
+Final original-UI delivery: the corrected APK installed successfully on the physical phone. Native Back/restart/Next and shuffle fixture checks passed, as did handler regressions, browser transport checks, and20,000 queue operations. After the user enabled its server, physical `/` and `/classic` serving and gzip output were verified. See `tmp/namida-web/phone-2026-10-22/validation.json`.
+
+## Continue on another device — 2026-10-22
+The expanded browser player has a destination picker for the host phone and other online paired web players/helpers. The native expanded/wide player exposes the same local music transfer. Queue order, selected index, and current position are retained; claims and acknowledgements belong to the selected paired device. Source playback stops after receiver playback is ready. If autoplay is blocked, a manual Continue action catches up to the still-playing source before acknowledgement. Invalid queues or offline targets leave the source playing. The compact Namida player remains unchanged. Evidence and installation status live in `releases/namida-continuation-2026-10-22/validation.json`.

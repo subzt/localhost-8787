@@ -27,3 +27,17 @@ tools/vcam/*.lib
 tools/vcam/*.exe
 tools/vcam/vcam.dll
 helper-rs/target/
+
+# Local-only (not pushed)
+tmp/
+releases/
+integrations/
+output/
+reports/
+research_notes/
+.claude/
+.impeccable/
+tools/*.log
+tools/*.exe
+make_*assignment.py
+make_word_version.py

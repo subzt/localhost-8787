@@ -7,6 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -19,7 +22,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.LinkedBlockingQueue
 
 /**
  * Pictures of the artists in the library, for the Artists pages, found online: Deezer's photo of the
@@ -30,16 +32,15 @@ import java.util.concurrent.LinkedBlockingQueue
  * black, so it comes second; then Wikipedia's photo of them, for those with an article about a
  * musician. A catalogue with no photo of an artist shows one of their covers instead (Deezer's Kanye
  * West, Apple's Kyle Exum: a ..._cover.jpg), so a picture that is one of the artist's own covers in
- * the library is not kept, nor one all one colour (a placeholder). Nor, from Deezer or Apple, one
- * with no face in it (Android's face finder): their pictures are sometimes artwork, or someone else's
- * (Chino Moreno's was The Cure's); Wikipedia's are photos already. With none left, there is none,
- * and the pages show the artist's initials.
+ * the library is not kept, nor one all one colour (a placeholder). Catalogue identity and those
+ * image checks decide what is kept; face detection is not a requirement, since it discards valid
+ * profiles, group photos and artist logos. With none left, the pages show the artist's initials.
  *
- * Only an artist's name leaves the phone, as a search, and only while finding covers online is on
+ * Artist names and album titles used for matching leave the phone as searches, only while online lookup is on
  * (the same setting as [CoverFinder]). One artist at a time, a couple of seconds apart, as the
  * catalogues turn away anyone asking faster. A picture found is kept in the app's storage, so each
- * artist is looked up once; one neither has is not asked about again for a week; a network failure
- * marks nothing, so the artist is tried again next time it is shown.
+ * artist is looked up once; a confirmed miss is retried after a day. A failed catalogue or image
+ * request never becomes a confirmed miss. Visible artists take priority over bulk prefetch.
  *
  * Each picture is also kept beside the music, as the lyrics are ([shared]: Music/Artists, a JPEG
  * named after the artist, "Central Cee.jpg"), so it outlasts the app's own storage (a reinstall)
@@ -57,8 +58,10 @@ class ArtistArt(
 ) {
     private class Ask(val name: String, val albums: List<String>, val covers: List<Long>)
 
-    private val queue = LinkedBlockingQueue<Ask>()
-    private val asked = ConcurrentHashMap.newKeySet<String>()
+    private val queue = ArtistPhotoQueue<Ask> { key(it.name) }
+    private val retryAfter = ConcurrentHashMap<String, Long>()
+    private val versions = MutableStateFlow<Map<String, Long>>(emptyMap())
+    val changes = versions.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var running = false
 
@@ -83,18 +86,18 @@ class ArtistArt(
     }
 
     /**
-     * Whether the picture kept for [name] is one of their covers ([covers], album ids) or has no face
+     * Whether the picture kept for [name] is one of their covers ([covers], album ids) or a placeholder
      * in it, as the first pictures sometimes were; if so it is thrown away (both copies), so it is
-     * looked up again (where Wikipedia's photo, kept without a face, may come back).
+     * looked up again. Valid group and profile photos are preserved.
      */
     fun dropIfCover(name: String, covers: List<Long>): Boolean {
         val bytes = cached(name) ?: return false
         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
-        if (!isCover(bmp, covers) && hasFace(bmp)) return false
+        if (!isCover(bmp, covers) && !flat(bmp)) return false
         file(name, ".jpg").delete()
         file(name, ".none").delete()
         sharedFile(name)?.delete()
-        asked.remove(key(name))
+        retryAfter.remove(key(name))
         return true
     }
 
@@ -109,14 +112,14 @@ class ArtistArt(
     }
 
     /** Looks the artist up in the background (by one of [albums], their albums in the library, where it can), unless it is switched off, unnamed, or done already. */
-    fun request(name: String, albums: List<String> = emptyList(), covers: List<Long> = emptyList()) {
+    fun request(name: String, albums: List<String> = emptyList(), covers: List<Long> = emptyList(), priority: Boolean = false) {
         val n = name.trim()
         if (!enabled() || key(n).isEmpty() || n.equals("Unknown artist", true) || n.equals("Various Artists", true)) return
         if (has(n)) return
         val none = file(n, ".none")
-        if (none.isFile && System.currentTimeMillis() - none.lastModified() < RETRY_MS) return
-        if (!asked.add(key(n))) return
-        queue.add(Ask(n, albums.filter { it.isNotBlank() && it != "Unknown album" }.take(3), covers.distinct().take(12)))
+        val now = System.currentTimeMillis()
+        if (artistPhotoMissIsFresh(none, now) || (retryAfter[key(n)] ?: 0L) > now) return
+        queue.offer(Ask(n, albums.filter { it.isNotBlank() && it != "Unknown album" }.take(3), covers.distinct().take(12)), priority)
         startWorker()
     }
 
@@ -129,17 +132,27 @@ class ArtistArt(
                 while (true) {
                     val ask = queue.poll() ?: break
                     val name = ask.name
-                    if (!enabled()) { asked.remove(key(name)); continue }
-                    val bytes = try { lookup(ask) } catch (e: Exception) { asked.remove(key(name)); null }
-                    when {
-                        bytes == null -> {}
-                        bytes.isEmpty() -> runCatching { dir.mkdirs(); file(name, ".none").writeText("") }
-                        else -> {
-                            runCatching { dir.mkdirs(); file(name, ".jpg").writeBytes(bytes) }
-                            sharedFile(name)?.let { keepShared(it, bytes) }
+                    if (!enabled()) { queue.finish(ask); continue }
+                    try {
+                        val bytes = lookup(ask)
+                        if (bytes.isEmpty()) {
+                            dir.mkdirs()
+                            file(name, ".none").writeText(ARTIST_PHOTO_MISS_VERSION)
+                        } else {
+                            dir.mkdirs()
+                            val temporary = file(name, ".jpg.tmp")
+                            temporary.writeBytes(bytes)
+                            check(temporary.renameTo(file(name, ".jpg"))) { "Artist photo could not be saved" }
+                            sharedFile(name)?.let { if (!it.isFile) keepShared(it, bytes) }
+                            file(name, ".none").delete()
+                            retryAfter.remove(key(name))
+                            versions.update { it + (key(name) to ((it[key(name)] ?: 0L) + 1)) }
                             onFound(name)
                         }
-                    }
+                    } catch (e: Exception) {
+                        retryAfter[key(name)] = System.currentTimeMillis() + 60_000L
+                        android.util.Log.i(TAG, "$name: will retry: ${e.message}")
+                    } finally { queue.finish(ask) }
                     delay(SPACING_MS)
                 }
             } finally {
@@ -149,41 +162,25 @@ class ArtistArt(
         }
     }
 
-    /** The picture as a square JPEG, [EMPTY] when neither catalogue has one, or an exception when they could not be reached. */
+    /** A square JPEG, empty only after a complete search, or an exception for a retryable failure. */
     private fun lookup(ask: Ask): ByteArray {
-        // Neither reachable (no network): an exception, so nothing is recorded and it is tried again.
-        var reached = false
-        val sources = listOf<Pair<Boolean, () -> String?>>(true to { deezer(ask.name) }, true to { apple(ask) }, false to { wikipedia(ask.name) })
-        for ((i, pair) in sources.withIndex()) {
-            val (needFace, find) = pair
+        val sources = listOf<() -> String?>({ deezer(ask.name) }, { apple(ask) }, { wikipedia(ask.name) })
+        return resolveArtistPhoto(sources.mapIndexed { i, find -> source@{
             val from = SOURCES[i]
-            val url = try { find().also { reached = true } } catch (e: Exception) { android.util.Log.i(TAG, "${ask.name}: $from failed: ${e.message}"); null }
-            if (url == null) { android.util.Log.i(TAG, "${ask.name}: $from has none"); continue }
-            val image = runCatching { get(url) }.getOrNull() ?: run { android.util.Log.i(TAG, "${ask.name}: $from picture would not load"); null } ?: continue
-            val bmp = BitmapFactory.decodeByteArray(image, 0, image.size) ?: continue
+            val url = find()
+            if (url == null) { android.util.Log.i(TAG, "${ask.name}: $from has none"); return@source null }
+            val image = get(url)
+            val bmp = BitmapFactory.decodeByteArray(image, 0, image.size) ?: error("Invalid artist image from $from")
             val why = when {
                 flat(bmp) -> "all one colour"
                 isCover(bmp, ask.covers) -> "one of their covers"
-                needFace && !hasFace(bmp) -> "no face"
                 else -> null
             }
-            if (why != null) { android.util.Log.i(TAG, "${ask.name}: $from picture is $why"); continue }
+            if (why != null) { android.util.Log.i(TAG, "${ask.name}: $from picture is $why"); return@source null }
             android.util.Log.i(TAG, "${ask.name}: $from picture kept")
-            return square(bmp)
-        }
-        if (!reached) error("No catalogue reachable")
-        return EMPTY
+            square(bmp)
+        } }) { i, error -> android.util.Log.i(TAG, "${ask.name}: ${SOURCES[i]} failed: ${error.message}") }
     }
-
-    /** Whether Android's face finder sees a face in [bmp] (a photo of someone, not artwork). */
-    private fun hasFace(bmp: Bitmap): Boolean = runCatching {
-        // It wants an even width and 565 colour; a small copy is quicker and finds faces as well.
-        val w = 360
-        val h = (bmp.height.toLong() * w / bmp.width).toInt().coerceAtLeast(2)
-        val s = Bitmap.createScaledBitmap(bmp, w, h, true).copy(Bitmap.Config.RGB_565, false)
-        val faces = arrayOfNulls<android.media.FaceDetector.Face>(4)
-        android.media.FaceDetector(w, h, faces.size).findFaces(s, faces) > 0
-    }.getOrDefault(true)
 
     /** A placeholder: nearly one colour all over (the brightness hardly varies across a small copy). */
     private fun flat(bmp: Bitmap): Boolean {
@@ -233,14 +230,18 @@ class ArtistArt(
 
     /** Apple Music: the artist found in the catalogue, then the picture its page shows (null when it has none). */
     private fun apple(ask: Ask): String? {
-        val want = key(ask.name)
-        fun search(entity: String, term: String) = Json.parseToJsonElement(
-            get("https://itunes.apple.com/search?media=music&entity=$entity&limit=10&term=" + URLEncoder.encode(term, "UTF-8")).decodeToString(),
-        ).jsonObject["results"]?.jsonArray?.map { it.jsonObject }.orEmpty()
-        fun named(r: kotlinx.serialization.json.JsonObject) = key(r["artistName"]?.jsonPrimitive?.contentOrNull.orEmpty()).let { it == want || it.startsWith(want) }
-        // Through an album of theirs: the catalogue's album of that name, by them.
-        var artistId: String? = null
-        for (album in ask.albums) {
+        val want = artistCatalogueKey(ask.name)
+        fun search(entity: String, term: String): List<kotlinx.serialization.json.JsonObject> {
+            val response = Json.parseToJsonElement(
+                get("https://itunes.apple.com/search?media=music&entity=$entity&limit=10&term=" + URLEncoder.encode(term, "UTF-8")).decodeToString(),
+            ).jsonObject
+            return response["results"]?.jsonArray?.map { it.jsonObject } ?: error("Invalid Apple catalogue response")
+        }
+        fun named(r: kotlinx.serialization.json.JsonObject) = artistCatalogueKey(r["artistName"]?.jsonPrimitive?.contentOrNull.orEmpty()) == want
+        val candidates = search("musicArtist", ask.name).filter(::named).distinctBy { it["artistId"] }
+        // A unique exact artist needs one request; same-name artists are disambiguated by an album.
+        var artistId = candidates.singleOrNull()?.get("artistId")?.jsonPrimitive?.contentOrNull
+        for (album in if (artistId == null) ask.albums else emptyList()) {
             val a = key(album.replace(Regex("""\s*[(\[][^)\]]*[)\]]"""), ""))
             val hit = search("album", "${ask.name} $album").firstOrNull { r ->
                 named(r) && key(r["collectionName"]?.jsonPrimitive?.contentOrNull.orEmpty()).let { it.startsWith(a) || a.startsWith(it) }
@@ -249,7 +250,7 @@ class ArtistArt(
             if (artistId != null) break
         }
         val link = if (artistId != null) "https://music.apple.com/us/artist/$artistId"
-        else search("musicArtist", ask.name).firstOrNull { key(it["artistName"]?.jsonPrimitive?.contentOrNull.orEmpty()) == want }
+        else candidates.singleOrNull()
             ?.get("artistLinkUrl")?.jsonPrimitive?.contentOrNull?.substringBefore('?') ?: return null
         val page = get(link, browser = true).decodeToString()
         val og = OG.find(page)?.groupValues?.get(1) ?: OG2.find(page)?.groupValues?.get(1) ?: return null
@@ -261,9 +262,13 @@ class ArtistArt(
     /** Deezer: the picture of the most followed artist of that name, when it has one (an artist with none has an empty path in its link). */
     private fun deezer(name: String): String? {
         val body = get("https://api.deezer.com/search/artist?limit=25&q=" + URLEncoder.encode(name, "UTF-8")).decodeToString()
-        val data = Json.parseToJsonElement(body).jsonObject["data"]?.jsonArray ?: return null
+        val response = Json.parseToJsonElement(body).jsonObject
+        if (response["error"] != null) error("Deezer catalogue error")
+        val data = response["data"]?.jsonArray ?: error("Invalid Deezer response")
         val want = key(name)
-        val hit = data.map { it.jsonObject }.filter { key(it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()) == want }
+        val exact = data.map { it.jsonObject }.filter { key(it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()) == want }
+        val matches = exact.ifEmpty { data.map { it.jsonObject }.filter { artistCatalogueKey(it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()) == artistCatalogueKey(name) } }
+        val hit = matches
             .maxByOrNull { it["nb_fan"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L } ?: return null
         val pic = hit["picture_xl"]?.jsonPrimitive?.contentOrNull ?: return null
         return pic.takeUnless { it.contains("/artist//") }
@@ -307,9 +312,7 @@ class ArtistArt(
     }
 
     companion object {
-        private val EMPTY = ByteArray(0)
         private const val SPACING_MS = 2_500L
-        private const val RETRY_MS = 7L * 24 * 3600 * 1000
         private const val PX = 600
         private const val TAG = "ArtistArt"
         private val SOURCES = listOf("Deezer", "Apple", "Wikipedia")

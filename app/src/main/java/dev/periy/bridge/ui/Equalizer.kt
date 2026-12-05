@@ -106,7 +106,7 @@ internal fun EqualizerSheet(store: EqStore, fade: MutableFloatState, onClose: ()
                 .widthIn(max = 460.dp)
                 .fillMaxWidth()
                 .graphicsLayer { val k = 0.96f * (1f - 0.06f * swipe.progress.value); scaleX = k; scaleY = k }
-                .clip(RoundedCornerShape(24.dp))
+                .clip(MusicShape.Panel)
                 .background(nc.dialog)
                 .pointerInput(Unit) { detectTapGestures { } }
                 .verticalScroll(rememberScrollState()),
@@ -132,7 +132,7 @@ internal fun EqualizerSheet(store: EqStore, fade: MutableFloatState, onClose: ()
                     Text(
                         name, style = Nm.small.copy(fontSize = 13.nsp), maxLines = 1,
                         color = if (on) nc.onSecondaryContainer else nc.small,
-                        modifier = Modifier.clip(RoundedCornerShape(9.dp))
+                        modifier = Modifier.clip(MusicShape.Row)
                             .background(nc.secondaryContainer.copy(alpha = if (on) 0.75f else 0.22f))
                             .clickable { EqMath.PRESETS.firstOrNull { it.id == id }?.let { store.choose(it) } ?: store.setOn(true) }
                             .padding(horizontal = 11.dp, vertical = 7.dp),

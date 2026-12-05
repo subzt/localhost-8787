@@ -29,7 +29,8 @@ data class LaptopHandoff(
 
 /** The phone's music for a page to carry on: the queue's songs, which one, and where (ms) at [at] (wall clock). */
 @Serializable
-data class MusicHandoff(val id: String = "", val ids: List<Long> = emptyList(), val index: Int = 0, val posMs: Long = 0, val at: Long = 0, val from: String = "")
+data class MusicHandoff(val id: String = "", val ids: List<Long> = emptyList(), val index: Int = 0, val posMs: Long = 0, val at: Long = 0, val from: String = "",
+    val target: String? = null, val source: String? = null, val playing: Boolean = true)
 
 /**
  * Handoff between the phone and the laptops, Apple's way: carry on with what the other one was
@@ -152,23 +153,34 @@ object Handoff {
      * helper opens one ([laptopId]'s, or any), which claims it as it loads.
      */
     fun musicToLaptop(ids: List<Long>, index: Int, posMs: Long, from: String, laptopId: String?): Boolean {
-        val m = MusicHandoff(UUID.randomUUID().toString().take(12), ids, index, posMs, System.currentTimeMillis(), from)
-        pending = m
+        offerMusic(ids, index, posMs, from, laptopId)
+        return Control.laptops().isNotEmpty()
+    }
+
+    fun offerMusic(ids: List<Long>, index: Int, posMs: Long, from: String, target: String?, source: String? = null,
+                   playing: Boolean = true, recipients: Set<String> = setOfNotNull(target)): MusicHandoff {
+        val m = MusicHandoff(UUID.randomUUID().toString(), ids, index, posMs, System.currentTimeMillis(), from, target, source, playing)
+        synchronized(this) { pending = m; claimed = null; claimedBy = null; claimedMusic = null }
         val line = json.encodeToString(MusicHandoff.serializer(), m)
-        EventBus.emit("handoffmusic", line)
+        if (target == null) EventBus.emit("handoffmusic", line)
+        else recipients.forEach { EventBus.emitTo(it, "handoffmusic", line) }
         // A moment for an open page to claim it; else the laptop opens the page to.
         Thread {
             Thread.sleep(2_500)
             if (pending?.id != m.id) return@Thread
             val laptops = Control.laptops()
-            val target = laptops.firstOrNull { it.first == laptopId } ?: laptops.firstOrNull() ?: return@Thread
-            EventBus.emitTo(target.first, "openurl", Base64.encodeToString("http://localhost:8787/#handoff=${m.id}".toByteArray(), Base64.NO_WRAP))
+            val helper = if (target == null) laptops.firstOrNull() else laptops.firstOrNull { it.first in recipients }
+            if (helper == null) return@Thread
+            EventBus.emitTo(helper.first, "openurl", Base64.encodeToString("http://localhost:8787/#handoff=${m.id}".toByteArray(), Base64.NO_WRAP))
         }.start()
-        return Control.laptops().isNotEmpty()
+        return m
     }
 
     /** What a page has taken and not yet said it is playing: the offer's id, and when it was taken. */
     @Volatile private var claimed: Pair<String, Long>? = null
+    private var claimedBy: String? = null
+    private var claimedMusic: MusicHandoff? = null
+    private var completed: Triple<String, String?, Long>? = null
 
     /**
      * A page takes the music offered: it is its to play (once); null when another took it, or it is old.
@@ -176,11 +188,15 @@ object Handoff {
      * the background) cannot start the sound by itself, and the music would then be heard nowhere. It stops
      * at [confirm], when the page says it is really playing.
      */
-    fun claim(id: String): MusicHandoff? = synchronized(this) {
+    fun claim(id: String, by: String? = null, aliases: Set<String> = setOfNotNull(by)): MusicHandoff? = synchronized(this) {
         val m = pending?.takeIf { it.id == id || id == "latest" } ?: return null
         if (System.currentTimeMillis() - m.at > 120_000) return null
+        if (m.target != null && m.target !in aliases) return null
+        if (by != null && m.source == by) return null
         pending = null
         claimed = m.id to System.currentTimeMillis()
+        claimedBy = by
+        claimedMusic = m
         m
     }
 
@@ -189,10 +205,28 @@ object Handoff {
      * taken within two minutes, and the phone is to stop. A page that was never allowed to play leaves
      * the phone playing, and stops it when the person taps Carry on there.
      */
-    fun confirm(id: String): Boolean = synchronized(this) {
-        val c = claimed ?: return false
-        if (c.first != id || System.currentTimeMillis() - c.second > 120_000) return false
+    fun confirm(id: String, by: String? = null): Boolean = synchronized(this) {
+        if (!isClaimed(id, by)) return false
+        completed = Triple(id, by, System.currentTimeMillis())
+        val offer = claimedMusic
+        offer?.source?.let { EventBus.emitTo(it, "handoffmusicconfirmed", json.encodeToString(MusicHandoff.serializer(), offer)) }
         claimed = null
+        claimedBy = null
+        claimedMusic = null
         true
+    }
+
+    /** Check before pausing; a failed player command must leave confirmation retryable. */
+    fun isClaimed(id: String, by: String? = null): Boolean = synchronized(this) {
+        val c = claimed ?: return false
+        c.first == id && claimedBy == by && System.currentTimeMillis() - c.second <= 120_000
+    }
+
+    fun claimedOffer(id: String, by: String): MusicHandoff? = synchronized(this) {
+        if (isClaimed(id, by)) claimedMusic else null
+    }
+
+    fun wasConfirmed(id: String, by: String): Boolean = synchronized(this) {
+        completed?.let { it.first == id && it.second == by && System.currentTimeMillis() - it.third <= 120_000 } == true
     }
 }

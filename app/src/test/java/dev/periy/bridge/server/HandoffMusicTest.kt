@@ -60,4 +60,29 @@ class HandoffMusicTest {
         c.set(Handoff, id to System.currentTimeMillis() - 200_000)
         assertFalse(Handoff.confirm(id))
     }
+
+    @Test
+    fun onlyTheSelectedDeviceCanClaimATargetedTransfer() {
+        offer("selected")
+        val f = Handoff::class.java.getDeclaredField("pending").apply { isAccessible = true }
+        f.set(Handoff, (f.get(Handoff) as MusicHandoff).copy(target = "laptop-b", source = "laptop-a"))
+        assertNull(Handoff.claim("selected", "laptop-c"))
+        assertNull(Handoff.claim("selected", "laptop-a"))
+        assertNotNull(Handoff.claim("selected", "laptop-b"))
+        assertFalse(Handoff.confirm("selected", "laptop-c"))
+        assertTrue(Handoff.isClaimed("selected", "laptop-b"))
+        assertTrue(Handoff.confirm("selected", "laptop-b"))
+        assertTrue(Handoff.wasConfirmed("selected", "laptop-b"))
+        assertFalse(Handoff.wasConfirmed("selected", "laptop-c"))
+    }
+
+    @Test
+    fun aPageOnTheSelectedHelpersMachineMayClaimButTheSourceMayNot() {
+        offer("aliases")
+        val f = Handoff::class.java.getDeclaredField("pending").apply { isAccessible = true }
+        f.set(Handoff, (f.get(Handoff) as MusicHandoff).copy(target = "helper", source = "source-page"))
+        assertNull(Handoff.claim("aliases", "source-page", setOf("source-page", "helper")))
+        assertNotNull(Handoff.claim("aliases", "receiving-page", setOf("receiving-page", "helper")))
+        assertFalse(Handoff.isClaimed("aliases", "another-page"))
+    }
 }
