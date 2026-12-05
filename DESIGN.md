@@ -1,6 +1,6 @@
 ---
 name: "Localhost 8787 — Native Music"
-description: "The Android Compose Music surface: compact Namida direction, artwork-derived color, and continuous playback motion."
+description: "The Android Compose Music surface: a compact direction, artwork-derived color, and continuous playback motion."
 colors:
   artwork-unavailable: "#7F8A95"
   clean-light-ground: "#FFFFFF"
@@ -120,9 +120,9 @@ components:
 
 ## Overview
 
-**Creative North Star: "Namida's compact, artwork-led interface"**
+**Creative North Star: "A compact, artwork-led interface"**
 
-Music uses the user's selected Namida direction: compact browsing, covers that determine the surrounding color, Lexend Deca, restrained corners, and playback motion that keeps the selected artwork in view. This is an independent Compose implementation inside the existing player. Preserve the existing library, playback, queue, search, likes, storage, remote controls, and artist-photo recovery behavior.
+Music uses a compact direction: compact browsing, covers that determine the surrounding color, Lexend Deca, restrained corners, and playback motion that keeps the selected artwork in view. This is an independent Compose implementation inside the existing player. Preserve the existing library, playback, queue, search, likes, storage, remote controls, and artist-photo recovery behavior.
 
 This document governs only the Android Music library, album and artist pages, left drawer, mini shelf, and full player. Other native app surfaces and the existing browser interface retain their own design systems. Native sizes use Android `dp` for geometry and `sp` for text; they are not CSS pixel tokens. Ground truth is the current Compose implementation and Android emulator captures, not an approved visual comp or a browser imitation.
 
@@ -134,7 +134,7 @@ This document governs only the Android Music library, album and artist pages, le
 - Integrated mini shelf with a top progress rule that opens into a real waveform during seeking.
 - Continuity from library cover to album header to player, with native Play/Pause state.
 
-Implementation sources: `NamidaStyle.kt`, `MusicFont.kt`, `MusicScreen.kt`, `MusicNavigation.kt`, `NowPlaying.kt`, `MiniPlayerTimeline.kt`, and the shared Music controls in `NowPlayingParts.kt`. The direction contract is `.impeccable/surfaces/n-java-dev-periy-bridge-ui-musicscreen-kt-3f8e7cca.md`.
+Implementation sources: `MusicStyle.kt`, `MusicFont.kt`, `MusicScreen.kt`, `MusicNavigation.kt`, `NowPlaying.kt`, `MiniPlayerTimeline.kt`, and the shared Music controls in `NowPlayingParts.kt`. The direction contract is `.impeccable/surfaces/n-java-dev-periy-bridge-ui-musicscreen-kt-3f8e7cca.md`.
 
 Emulator evidence lives in `.impeccable/review/native-music/`: `library-light.png`, `album-light.png`, `drawer-light.png`, `artist-light.png`, `player-light.png`, `player-dark.png`, `album-large.png`, `player-landscape-large.png`, `mini-seeking.png`, `mini-after.png`, `mini-upward.png`, and `seek-accessibility.json`. The finish review reported readable portrait and landscape layouts at 130% font scale. The final expanded mini seek target passed emulator checks for horizontal seeking, usable Play/Pause controls, and upward player opening; the native tree exposes an `android.widget.SeekBar` labeled `Playback position` with 48dp target height. Actual TalkBack adjustment, physical-phone feel, and user visual approval remain unverified.
 

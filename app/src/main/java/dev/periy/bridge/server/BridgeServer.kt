@@ -2562,7 +2562,7 @@ class BridgeServer(
                 call.respondBytes(pageBytes, ContentType.Text.Html.withCharset(Charsets.UTF_8))
             }
         }
-        // Older bookmarks share the current interface, including the Namida music surface.
+        // Older bookmarks share the current interface.
         get("/classic") {
             call.response.header(HttpHeaders.CacheControl, "no-cache")
             call.response.header(HttpHeaders.Vary, HttpHeaders.AcceptEncoding)
@@ -2578,7 +2578,7 @@ class BridgeServer(
             call.respondText("{\"id\":\"$pageId\"}", ContentType.Application.Json)
         }
         get("/favicon.ico") { call.respond(HttpStatusCode.NoContent) }
-        // Lexend Deca (SIL OFL 1.1), the typeface of the page's player, as Namida is set in it.
+        // Lexend Deca (SIL OFL 1.1), the typeface of the page's player.
         get("/fonts/{name}") {
             val name = call.parameters["name"].orEmpty()
             if (!FONT_FILE.matches(name)) {
@@ -3369,6 +3369,6 @@ class BridgeServer(
         val PUBLIC_PATHS = setOf("/", "/classic", "/api/ping", "/api/page-id", "/favicon.ico", "/map.html")
 
         /** The page's font files: Lexend Deca, by script subset and weight. */
-        val FONT_FILE = Regex("""(lexend-deca-(latin|latin-ext)-(400|500|600|700)-normal\.woff2|namida-broken(-filled)?\.ttf)""")
+        val FONT_FILE = Regex("""lexend-deca-(latin|latin-ext)-(400|500|600|700)-normal\.woff2""")
     }
 }

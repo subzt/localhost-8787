@@ -391,7 +391,7 @@ private val HeaderHeight = 60.dp
 /** The tabs along the bottom: the capsule, and the room around it. */
 private val TabsHeight = 74.dp
 
-/** The mini player (Namida's, 82 high), and the gap over it: what every page leaves free at its foot while music is queued. */
+/** The mini player (82 high), and the gap over it: what every page leaves free at its foot while music is queued. */
 private val MiniRoom = 82.dp + 20.dp
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -367,7 +367,7 @@ finds any song or album from anywhere on the page.
   before each disc.
 - **The song playing** sits on a lifted card with a hairline round it, in every list and album, so
   it is found at a glance.
-- **The player, full screen**, moves as [Namida](https://github.com/namidaco/namida)'s does, with
+- **The player, full screen**, moves smoothly, with
   its times and curves: every move up or down settles over 300 ms, a song sideways over 600. Drag
   the mini player up (or click its cover) and it grows into a player the size of the window, with
   what plays next beside the cover. The colour is the cover's, and faint specks drift behind,
@@ -390,7 +390,7 @@ finds any song or album from anywhere on the page.
 - **The queue**: drag on up for every song in the order it will play, to play from, drag into a
   new order by its handle, or take off. The broom removes the songs before or after; **Shuffle**
   shuffles only what is left.
-- **Repeat** opens Namida's menu: stop after the last song, repeat this song, repeat it a number of
+- **Repeat** opens the menu: stop after the last song, repeat this song, repeat it a number of
   more times, repeat the queue, or repeat the queue shuffled anew each time round. The **sound
   controls** set speed and volume.
 - **Hearts** are kept on the phone, so a song with a heart has it on the phone's player and every
@@ -407,12 +407,12 @@ finds any song or album from anywhere on the page.
 ### 10. Music on the phone itself
 
 The phone's own **Music** tab opens the phone's music full screen, laid out as
-[Namida](https://github.com/namidaco/namida)'s library, in the colour of the song playing (Back
+The library, in the colour of the song playing (Back
 returns to the app). It plays on the phone: its speaker, headphones or a car, with Localhost 8787
 in the background, the controls in the notification and on the lock screen, and a headset's
 buttons working.
 
-- **Tracks, Albums and Liked**, side by side under Namida's bottom bar: tap one or swipe between
+- **Tracks, Albums and Liked**, side by side under the bottom bar: tap one or swipe between
   them. Each page's count, with shuffle and play all, sits beside the search.
 - **Tracks**: every song A to Z, each with its cover, who it is by, its album and year, what kind
   of file it is (lossless ones in the song's colour), how long it is, a heart, and a menu (play
@@ -420,9 +420,9 @@ buttons working.
 - **Albums**: three to a row, each cover with its year frosted into a corner and a play button in
   the other. **An album**: its cover in a frame with its name, who it is by and its year,
   **shuffle** and **Play Last**, then its songs in the order you choose.
-- **Namida's transitions**: an album opens as a page pushed in from the right, its cover flying
+- **Transitions**: an album opens as a page pushed in from the right, its cover flying
   from the grid into the album's header; songs and albums come in one after another; the page
-  sinks back a little as the player opens over it. Namida's font, Lexend Deca, and its icons.
+  sinks back a little as the player opens over it. The font, Lexend Deca, and its icons.
 - **One continuous drag** from the mini player up to full screen and on up to the queue, and down
   again; swipe sideways for the song before or after, with a tick under the finger.
 - **The cover swells** with the song's loud moments and **the seek bar is its waveform**, live as
@@ -430,7 +430,7 @@ buttons working.
   ahead. Worked out once on the phone and kept (the page gets the same, from the phone).
 - **The song playing** stands out on a lifted card in Tracks and in its album, and its album's
   card is marked too.
-- **Sound controls**: speed, pitch and volume in Namida's Configure dialog (pitch in percent or
+- **Sound controls**: speed, pitch and volume in the Configure dialog (pitch in percent or
   semitones, a one-tap 432 Hz, speed carrying pitch if you like), kept for next time.
 - **Equalizer** (Configure, Equalizer): ten bands from 32 Hz to 16 kHz with the curve drawn as it
   plays; drag a band's point, double-tap it for 0, or pick one of the famous curves (Harman, Loudness,
@@ -440,7 +440,7 @@ buttons working.
   them, and the level comes down by the highest boost so nothing clips. Off, the sound is untouched.
   One setting for the phone (Android's DynamicsProcessing, 64 bands following the curve) and the
   page (Web Audio's own filters).
-- **The queue**: Namida's sheet, rising under the song as the cover shrinks to the top. Tap to
+- **The queue**: the sheet, rising under the song as the cover shrinks to the top. Tap to
   play, drag by the handle to move, swipe away to take off; the broom and **Shuffle** as on the page.
 - Pull the mini player down under itself to stop and put it away. The queue is kept for next time.
 - **Sleep timer**: the clock beside the sound controls. 15 minutes to an hour and a half, or the
@@ -947,7 +947,7 @@ section labels, one accent at most. **The icon** is the port's own number, an 8 
 yellow 7. On the phone, five tabs along the bottom (Home, Devices, Phones, Music, Settings): the
 computers and Control in *Devices*, the linked phones, their conversations and adding a phone in *Phones*. On a computer the tabs run down a **sidebar**
 with the devices under them and Music's library under Music, and **Ctrl K** searches songs,
-albums and commands. Music keeps Namida's look, in the colours of the song playing. **Swipe left
+albums and commands. Music keeps the look, in the colours of the song playing. **Swipe left
 or right** to move between tabs on the phone. **Colour** (*Settings → Appearance*, shared by the
 phone and every open page): Automatic (black and white) or red, orange, yellow, green, mint, blue
 or purple. **Light, dark or automatic** sits underneath.
@@ -1049,9 +1049,9 @@ For hotspot mode, checked on 26 September 2026:
   a gapless handover, in a media-playback service with a MediaSession. How loud each 50 ms of a
   song is gets decoded once, at low priority, and kept; the phone's player and the page
   (`/api/music/loudness/{id}`) both draw from it.
-- The player's motion is after [Namida](https://github.com/namidaco/namida)'s: one number from 0
+- The player's motion uses one number from 0
   (mini) through 1 (full) to 2 (queue) that every piece is placed from, and the same settling rules
-  and curves. It is written anew for Compose and for the page; none of Namida's code is used.
+  and curves, written for Compose and for the page.
 - The music's font is [Lexend Deca](https://fonts.google.com/specimen/Lexend+Deca) (SIL Open Font
   License, `app/src/main/assets/fonts/OFL.txt`), bundled in the app and served to the page from
   `/fonts/`. Its icons are [Iconsax](https://github.com/lusaxweb/iconsax) in its Broken style (MIT

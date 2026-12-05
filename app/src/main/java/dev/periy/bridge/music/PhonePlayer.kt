@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
 
     /**
-     * Namida's repeat modes, in its menu's order: stop after the last song; this song over and
+     * The repeat modes, in its menu's order: stop after the last song; this song over and
      * over; this song [State.repeatTimes] more times, then on; the whole queue; the whole queue,
      * shuffled again each time round.
      */
@@ -245,7 +245,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
         save()
     }
 
-    /** The next mode along, in Namida's order. */
+    /** The next mode along, in the order. */
     fun cycleRepeat() = setRepeat(Repeat.entries[(_state.value.repeat.ordinal + 1) % Repeat.entries.size])
 
     /**
@@ -323,7 +323,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
         chainNext()
     }
 
-    /** Takes off every song before the one playing (Namida's queue broom). */
+    /** Takes off every song before the one playing (the queue broom). */
     fun removeBefore() {
         val s = _state.value
         if (s.index <= 0) return
@@ -400,7 +400,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
     // ------------------------------------------------------------------ the sound controls
 
     /**
-     * How fast, how high and how loud it plays, as Namida's sound controls set them. Kept for
+     * How fast, how high and how loud it plays, as the sound controls set them. Kept for
      * next time. Speed and pitch only reach a song that is playing (setting them on a paused
      * MediaPlayer would start it); a paused one takes them as it starts.
      */
@@ -418,7 +418,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
         if (vo == 0f && _state.value.playing && before > 0f) pause()
     }
 
-    /** Namida's two choices in the sound dialog: pitch counted in semitones, and speed carrying pitch with it. */
+    /** The two choices in the sound dialog: pitch counted in semitones, and speed carrying pitch with it. */
     var pitchInSemitones: Boolean
         get() = prefs.getBoolean(K_SEMITONES, false)
         set(v) { prefs.edit().putBoolean(K_SEMITONES, v).apply() }
@@ -738,7 +738,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
         const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
         const val K_SEMITONES = "pitchInSemitones"
         const val K_LINK_PITCH = "speedCarriesPitch"
-        // The dialog's sliders run from 0 to 2, as Namida's; the sound itself stops short of 0.
+        // The dialog's sliders run from 0 to 2; the sound itself stops short of 0.
         const val SPEED_MIN = 0.25f
         const val SPEED_MAX = 2f
         const val PITCH_MIN = 0.25f

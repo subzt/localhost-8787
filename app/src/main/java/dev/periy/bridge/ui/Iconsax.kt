@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Iconsax (github.com/lusaxweb/iconsax, MIT licence), in its "Broken" style: the icon set
- * Namida's library and player are drawn with. Each is an ImageVector on the 24-unit grid, its
+ * The library and player are drawn with. Each is an ImageVector on the 24-unit grid, its
  * path data taken from the iconsax-react package (MIT). Only the music screens use them.
  */
 object Iconsax {
@@ -82,7 +82,7 @@ object Iconsax {
     val Volume: ImageVector = icon("Volume", S("M15 7.412c0-2.98-2.07-4.12-4.59-2.54l-2.92 1.83c-.32.19-.69.3-1.06.3H5c-2 0-3 1-3 3v4c0 2 1 3 3 3h1.43c.37 0 .74.11 1.06.3l2.92 1.83c2.52 1.58 4.59.43 4.59-2.54v-5.12M18 8a6.66 6.66 0 0 1 0 8M19.828 18.5c1.45-1.93 2.17-4.21 2.17-6.5M19.828 5.5c.59.78 1.05 1.62 1.4 2.5", true, true))
     /** Volume, off. */
     val Mute: ImageVector = icon("Mute", S("M2 14c0 2 1 3 3 3h2M15 8.372v-.96c0-2.98-2.07-4.12-4.59-2.54l-2.92 1.83c-.32.19-.69.3-1.06.3H5c-2 0-3 1-3 3M10.41 19.13c2.52 1.58 4.59.43 4.59-2.54v-3.64M18.81 9.422c.9 2.15.63 4.66-.81 6.58M20.78 17c-.27.52-.58 1.02-.94 1.5M21.148 7.8c.83 1.97 1.05 4.13.66 6.2M22 2 2 22", true, true))
-    /** A step up, beside a slider (Namida's arrow_right_3). */
+    /** A step up, beside a slider (the arrow_right_3). */
     val StepUp: ImageVector = icon("StepUp", S("M15.85 8.99c2.87 1.66 2.87 4.37 0 6.03l-2.31 1.34-2.31 1.34C8.35 19.34 6 17.99 6 14.67V9.33c0-3.31 2.35-4.67 5.22-3.01", true, true))
     /** Speed and pitch linked. */
     val Link: ImageVector = icon("Link", S("M13.06 10.941a5.74 5.74 0 0 1 0 8.13c-2.25 2.24-5.89 2.25-8.13 0-2.24-2.25-2.25-5.89 0-8.13M14.969 3.172c1.49.03 2.97.62 4.1 1.76 2.34 2.34 2.34 6.14 0 8.49", true, true), S("M10.59 13.412c-2.34-2.34-2.34-6.14 0-8.49", true, true))

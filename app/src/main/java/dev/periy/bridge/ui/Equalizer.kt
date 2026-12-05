@@ -157,7 +157,7 @@ internal fun EqualizerSheet(store: EqStore, fade: MutableFloatState, onClose: ()
             ) {
                 NmIconButton(Iconsax.Reset, "Flat", 24.dp, 8.dp, 0.dp, nc.secondary) { store.choose(EqMath.PRESETS.first()) }
                 Spacer(Modifier.width(6.dp))
-                NamidaButton("Done", null, onClick = close)
+                MusicButton("Done", null, onClick = close)
             }
         }
     }

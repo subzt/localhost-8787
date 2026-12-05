@@ -102,7 +102,7 @@ class MusicShelf {
     val artistGrid = LazyGridState()
     val likedList = LazyListState()
 
-    /** When each page's items came on screen, for Namida's staggered entrance. */
+    /** When each page's items came on screen, for the staggered entrance. */
     val trackEntrance = Entrance()
     val albumEntrance = Entrance()
     val artistEntrance = Entrance()
@@ -110,7 +110,7 @@ class MusicShelf {
     val pageEntrance = Entrance()
 
     /**
-     * Namida's hero: the album tapped in the grid, where its cover was on screen, where the
+     * The hero: the album tapped in the grid, where its cover was on screen, where the
      * album's page puts it, and whether it is flying between the two.
      */
     var heroKey by mutableStateOf<String?>(null)
@@ -324,7 +324,7 @@ fun fmtTime(ms: Long): String {
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
 
-/** A length as Namida writes it on an album: 35min, 1h 12min. */
+/** A length as the app writes it on an album: 35min, 1h 12min. */
 fun fmtMinutes(ms: Long): String {
     val min = ((ms + 30_000) / 60_000).toInt()
     return if (min >= 60) "${min / 60}h ${min % 60}min" else "${min}min"
@@ -335,7 +335,7 @@ fun fmtMinutes(ms: Long): String {
  * [f] from 0 (not playing) to 1; [inset] and [top] how far in from the sides and the top and
  * bottom it starts (less than 0 reaches past them). Nothing on it moves.
  */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.playingCard(nc: NamidaColors, f: Float, inset: Float = 8.dp.toPx(), top: Float = 3.dp.toPx()) {
+fun androidx.compose.ui.graphics.drawscope.DrawScope.playingCard(nc: MusicColors, f: Float, inset: Float = 8.dp.toPx(), top: Float = 3.dp.toPx()) {
     if (f <= 0f) return
     val at = androidx.compose.ui.geometry.Offset(inset, top)
     val sz = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * top)

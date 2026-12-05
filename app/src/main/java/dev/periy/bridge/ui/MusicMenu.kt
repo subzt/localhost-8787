@@ -69,7 +69,7 @@ import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.launch
 import kotlin.math.max
 
-/** Namida's menus come and go in 100 ms, on Flutter's easeInOutQuart. */
+/** The menus come and go in 100 ms, on Flutter's easeInOutQuart. */
 private const val MENU_MS = 100
 private val EaseInOutQuart = CubicBezierEasing(0.77f, 0f, 0.175f, 1f)
 
@@ -101,14 +101,14 @@ private class MenuPlace(private val margin: Int, private val reach: Int) : Popup
 }
 
 /**
- * Namida's popup menu, for what it is placed beside (the composable around it): a card rounded
+ * The popup menu, for what it is placed beside (the composable around it): a card rounded
  * 12 with a hairline of the song's colour, shaded corner to corner from the page's colour laid
  * over the song's to a little more of the song's, with a small arrow in the song's colour pointing
  * at what opened it. It fades and grows out of the arrow's tip over 100 ms, and back. As wide as
  * its lines need, from 140 up to 280 (or half the screen). [content] gets the way to close it.
  */
 @Composable
-internal fun NamidaMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+internal fun MusicMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     val nc = Nm.c
     val density = LocalDensity.current
     val place = remember(density) { with(density) { MenuPlace(10.dp.roundToPx(), 6.dp.roundToPx()) } }
@@ -122,7 +122,7 @@ internal fun NamidaMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.
     val screenW = LocalContext.current.resources.configuration.screenWidthDp.dp
     val shape = MusicShape.Control
     Popup(popupPositionProvider = place, onDismissRequest = close, properties = PopupProperties(focusable = true)) {
-        CompositionLocalProvider(LocalNamida provides nc) {
+        CompositionLocalProvider(LocalMusic provides nc) {
             Box(
                 Modifier
                     .graphicsLayer {
@@ -135,7 +135,7 @@ internal fun NamidaMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.
                         )
                     }
                     .drawBehind {
-                        // Namida's arrow: 16 by 8, its tip rounded, 4 in from the menu's edge.
+                        // The arrow: 16 by 8, its tip rounded, 4 in from the menu's edge.
                         if (place.side == 0) return@drawBehind
                         val aw = 16.dp.toPx()
                         val ah = 8.dp.toPx()
@@ -173,11 +173,11 @@ internal fun NamidaMenu(onDismiss: () -> Unit, content: @Composable ColumnScope.
 }
 
 /**
- * One of a Namida menu's lines: its icon, its name (and a line under it if it has one), and
+ * One of a the app menu's lines: its icon, its name (and a line under it if it has one), and
  * anything at its end; lit faintly when [selected], half-faded when it can't be chosen.
  */
 @Composable
-internal fun NamidaMenuItem(
+internal fun MusicMenuItem(
     icon: ImageVector, title: String, onClick: () -> Unit,
     subtitle: String? = null, selected: Boolean = false, enabled: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
@@ -208,26 +208,26 @@ internal fun NamidaMenuItem(
     }
 }
 
-/** Namida's note: a message that comes down from the top of the screen for two seconds. */
+/** The note: a message that comes down from the top of the screen for two seconds. */
 @Stable
-class NamidaSnack {
+class MusicSnack {
     internal var text by mutableStateOf<String?>(null)
     internal var serial by mutableIntStateOf(0)
 
     fun show(message: String) { text = message; serial++ }
 }
 
-/** Flutter's fastLinearToSlowEaseIn, which Namida's notes drop in on. */
+/** Flutter's fastLinearToSlowEaseIn, which the notes drop in on. */
 private val FastLinearToSlowEaseIn = CubicBezierEasing(0.18f, 1f, 0.04f, 1f)
 
 /**
- * Namida's note, as it shows one: a card rounded 12 with a hairline grey edge, 24 in from the
+ * The note, as it shows one: a card rounded 12 with a hairline grey edge, 24 in from the
  * sides and 8 under the status bar, its words semibold in the text colour at 70%, and a line
  * along its foot in the song's colour counting down the two seconds it stays. It drops in over
  * 600 ms, quick then settling, and goes back up the same way; a new one takes its place.
  */
 @Composable
-internal fun NamidaSnackHost(snack: NamidaSnack, statusTop: Dp) {
+internal fun MusicSnackHost(snack: MusicSnack, statusTop: Dp) {
     val nc = Nm.c
     val slide = remember { Animatable(0f) }
     val left = remember { Animatable(1f) }

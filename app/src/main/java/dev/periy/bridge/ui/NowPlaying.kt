@@ -123,7 +123,7 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /*
- * The player, after Namida's (github.com/namidaco/namida), in Localhost 8787's own look.
+ * The player, in Localhost 8787's own look.
  *
  * One number says where it is: 0 is the mini player floating over the tabs, 1 is the player
  * full screen, 2 is the queue. A finger moves it continuously and everything follows the
@@ -139,13 +139,13 @@ import kotlin.math.roundToInt
  * loud moments of the song, the seek bar is the song's own waveform, and the cover's colour
  * glows behind it on the black.
  *
- * Written anew for Compose from how Namida's player moves; none of its code is used.
+ * Written anew for Compose from how the player moves; none of its code is used.
  */
 
 // ---------------------------------------------------------------------------- motion
 
 /**
- * Namida's own curves and times, as it settles: every move up or down over 300 ms, into full
+ * The curves and times as it settles: every move up or down over 300 ms, into full
  * screen on Flutter's fastEaseInToSlowEaseOut (two cubics meeting at 0.198, 0.541: quick to leave,
  * long and slow to arrive, never past), into the mini player with a small bounce, into the queue
  * with a softer one; a song sideways over 600 ms, quick then gliding to a stop.
@@ -211,13 +211,13 @@ class PlayerMotion(private val scope: CoroutineScope) {
     fun dragBy(dy: Float) {
         val was = p
         p = (p + dy / height).coerceIn(-HEADROOM, 2f)
-        // Dragged up past the full player, the queue starts to show: at the song playing, as Namida's does.
+        // Dragged up past the full player, the queue starts to show: at the song playing.
         if (was <= 1f && p > 1f) onQueueOpening()
     }
 
     /**
      * Let go, moving at [vy] pixels a second (down positive). Where it started and how far and
-     * fast it went say where it settles, as Namida decides: a flick counts as much as a drag.
+     * fast it went say where it settles, as the app decides: a flick counts as much as a drag.
      */
     fun release(vy: Float, onDismiss: () -> Unit) {
         val speed = vy / density
@@ -402,11 +402,11 @@ private class Geo(
     val contentLeft = if (landscape) w * 0.44f else 0f
     val contentWidth = w - contentLeft
 
-    /** In the queue, the mini row sits at the top (Namida's 100 under the status bar), and the queue 12 under it. */
+    /** In the queue, the mini row sits at the top (the 100 under the status bar), and the queue 12 under it. */
     val qTop = statusTop + dp(9f)
     val listTop = statusTop + dp(112f)
 
-    // Namida's rows along the top and bottom: 1.25 x (32 + 8 + 8).
+    // The rows along the top and bottom: 1.25 x (32 + 8 + 8).
     val topRowTop = statusTop
     val topRowH = dp(if (compact) 48f else 60f)
     val bottomRowH = if (compact) dp(48f) else dp(68f) + with(d) { 12.sp.toPx() * 1.5f }
@@ -420,7 +420,7 @@ private class Geo(
     val timesTop = ctrlY - playBig / 2 - dp(8f) - timesH
     val waveBottom = timesTop - dp(8f)
     val waveTop = waveBottom - waveH
-    // Namida's two lines, both in its medium style, the song over its artist: the song at 20, the artist at 15 (14.5 and 12.5 small).
+    // The two lines, both in its medium style, the song over its artist: the song at 20, the artist at 15 (14.5 and 12.5 small).
     val titleBig = with(d) { (if (compact) 20.nsp else 24.nsp).toPx() }
     val titleMini = with(d) { 14.sp.toPx() }
     val artistBig = with(d) { 15.nsp.toPx() }
@@ -456,7 +456,7 @@ private class Geo(
     val queueRow = Row(qTop, dp(4f), w - dp(4f))
 }
 
-/** The number [Geo] works from, as Namida splits it: towards full (c), towards the queue (q). */
+/** The number [Geo] works from, as the app splits it: towards full (c), towards the queue (q). */
 private class Terms(p: Float, bounceUp: Boolean) {
     val cp = p.coerceIn(0f, 1f)
     val qp = if (bounceUp) 0f else (p.coerceIn(1f, 3f) - 1f)
@@ -606,7 +606,7 @@ fun NowPlaying(
     // Back follows the finger: the lyrics slide aside and fade, back to the player under them.
     val lyricsSwipe = rememberBackSwipe(enabled = lyricsFull) { lyricsFull = false }
 
-    CompositionLocalProvider(LocalPalette provides palette, LocalNamida provides nc) {
+    CompositionLocalProvider(LocalPalette provides palette, LocalMusic provides nc) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val g = remember(constraints.maxWidth, constraints.maxHeight, statusTop, navBottom, lift, density) {
             with(density) {
@@ -616,7 +616,7 @@ fun NowPlaying(
         motion.width = g.w
         motion.height = g.h
 
-        // Under Namida's dialogs, the player blurs (Android 12 on) as the dialog fades in.
+        // Under the dialogs, the player blurs (Android 12 on) as the dialog fades in.
         val behindDialog = Modifier.graphicsLayer {
             val f = soundFade.floatValue
             renderEffect = if (f > 0.01f) androidx.compose.ui.graphics.BlurEffect(8.7.dp.toPx() * f, 8.7.dp.toPx() * f, androidx.compose.ui.graphics.TileMode.Clamp) else null
@@ -669,7 +669,7 @@ fun NowPlaying(
                 shape = RectShape(slideClip(geo.value, Terms(motion.p, motion.bounceUp)), 0f)
                 clip = true
             }) {
-            // ---- the titles, sliding a little faster than the covers; drawn under them, as Namida's are,
+            // ---- the titles, sliding a little faster than the covers; drawn under them, as the are,
             // so on the way to the queue the title slides out from behind the cover
             listOf(-1 to prevT, 0 to curT, 1 to nextT).forEach { (slot, t) ->
                 if (t != null) key("t", slot, t.id) {
@@ -824,7 +824,7 @@ fun NowPlaying(
                     { live.value.let { it.durationMs.takeIf { d -> d > 0 } ?: it.current?.durationMs ?: 0L } },
                     { ms -> player.seekTo(ms) }, { motion.haptic() }, { onDismiss.value() })
             })
-        // ---- Namida's full-page lyrics, over the whole player
+        // ---- the full-page lyrics, over the whole player
         androidx.compose.animation.AnimatedVisibility(
             lyricsFull,
             enter = fadeIn(tween(280)) + androidx.compose.animation.scaleIn(tween(360, easing = FastOutSlowInEasing), initialScale = 0.96f),
@@ -876,7 +876,7 @@ private fun FullLyrics(
     val turn by drift.animateFloat(
         0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(24000, easing = androidx.compose.animation.core.LinearEasing)), label = "turn",
     )
-    CompositionLocalProvider(LocalNamida provides nc, LocalPalette provides nc.asPalette(LocalPalette.current)) {
+    CompositionLocalProvider(LocalMusic provides nc, LocalPalette provides nc.asPalette(LocalPalette.current)) {
     // It takes every touch on it: none reaches the player under it.
     Box(Modifier.fillMaxSize().pointerInput(Unit) {}.background(Color.Black)) {
         Cover(cur.albumId, cur.album, Modifier.fillMaxSize().graphicsLayer {
@@ -1025,7 +1025,7 @@ private fun ctrlBox(g: Geo, t: Terms, which: Int): FloatArray {
     val miniSize = g.playMini
     val size = lerp(miniSize, big, t.bcp)
     val miniCx = when (which) { -1 -> row.prevX + miniSize / 2; 0 -> row.playX + g.playMini / 2; else -> row.nextX + miniSize / 2 }
-    // Namida's previous, play and next sit side by side, each 68 across.
+    // The previous, play and next sit side by side, each 68 across.
     val bigCx = g.contentLeft + g.contentWidth / 2 + which * big
     val dip = t.under * g.dp(240f)
     val cx = lerp(miniCx, bigCx, t.bcp)
@@ -1184,7 +1184,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.miniScru
 
 /**
  * A cover, laid out at the full player's size and scaled by the motion; its corners and glow
- * follow it. [veil]: with the lyrics over it, as Namida's: blurred, under a faint veil of [veilColor].
+ * follow it. [veil]: with the lyrics over it: blurred, under a faint veil of [veilColor].
  */
 @Composable
 private fun ArtFace(t: TrackDto, radiusOf: () -> Float, elevationOf: () -> Float) {
@@ -1205,7 +1205,7 @@ private fun ArtFace(t: TrackDto, radiusOf: () -> Float, elevationOf: () -> Float
     }
 }
 
-/** One of the two lines, laid out at the full player's size; the motion scales it. Both are in Namida's medium style. */
+/** One of the two lines, laid out at the full player's size; the motion scales it. Both are in the medium style. */
 @Composable
 private fun TitleLine(text: String, sizePx: Float, modifier: Modifier, second: Boolean = false) {
     val d = LocalDensity.current
@@ -1257,7 +1257,7 @@ private fun TransportButton(icon: androidx.compose.ui.graphics.vector.ImageVecto
 }
 
 /**
- * The heart beside the two lines, as Namida's: Iconsax's heart, 32 across, filled when the song
+ * The heart beside the two lines: Iconsax's heart, 32 across, filled when the song
  * has one, with a spring as it changes. Kept on the phone, the same on the page.
  */
 @Composable
@@ -1280,7 +1280,7 @@ private fun HeartButton(on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Where the song is and how long it is, either side of the controls, in Namida's small style at 13: 01:46. */
+/** Where the song is and how long it is, either side of the controls, in the small style at 13: 01:46. */
 @Composable
 private fun Times(state: PhonePlayer.State, tick: State<Long>, modifier: Modifier) {
     val live = rememberUpdatedState(state)
@@ -1310,7 +1310,7 @@ private fun SeekLabel(seek: State<Long?>, state: PhonePlayer.State, modifier: Mo
     }
 }
 
-/** Namida's top row: close (its arrow down), and where in the queue (2/14) and the album; a tap shows the album. */
+/** The top row: close (its arrow down), and where in the queue (2/14) and the album; a tap shows the album. */
 @Composable
 private fun TopRow(index: Int, count: Int, album: String, onClose: () -> Unit, onAlbum: () -> Unit, modifier: Modifier) {
     val nc = Nm.c
@@ -1331,7 +1331,7 @@ private fun TopRow(index: Int, count: Int, album: String, onClose: () -> Unit, o
 }
 
 /**
- * Namida's bottom row. On the left, what the file is, in the lit colour: FLAC • 1411 kb/s •
+ * The bottom row. On the left, what the file is, in the lit colour: FLAC • 1411 kb/s •
  * 44.1 kHz, with the bit depth in a little badge when the file says it (a tap opens the sound
  * controls). On the right, repeat and the sound controls.
  */
@@ -1366,7 +1366,7 @@ private fun BottomRow(
     }
 }
 
-/** What a file is, as Namida's chip has it: FLAC • 1411 kb/s • 44.1 kHz (channels only when not stereo). */
+/** What a file is, as the chip has it: FLAC • 1411 kb/s • 44.1 kHz (channels only when not stereo). */
 internal fun audioDetails(info: dev.periy.bridge.server.TrackInfoDto, mime: String): String = listOfNotNull(
     info.format.ifEmpty { formatBadge(mime) }.takeIf { it.isNotEmpty() },
     info.channels.takeIf { it > 0 && it != 2 }?.let { "$it ch" },
@@ -1382,7 +1382,7 @@ internal fun formatLine(info: dev.periy.bridge.server.TrackInfoDto, mime: String
     info.kbps.takeIf { kbps && it > 0 }?.let { "$it kbps" },
 ).joinToString(" · ")
 
-/** Namida's badge after the details: 24-bit Hi-Res Lossless (Hi-Res from 24 bits, Lossless for a lossless kind of file). */
+/** The badge after the details: 24-bit Hi-Res Lossless (Hi-Res from 24 bits, Lossless for a lossless kind of file). */
 internal fun bitsBadge(info: dev.periy.bridge.server.TrackInfoDto): String {
     if (info.bits <= 0) return ""
     val lossless = info.format.uppercase() in setOf("FLAC", "ALAC", "WAV", "APE", "DSD", "AIFF", "WV")
@@ -1399,7 +1399,7 @@ private fun repeatLabel(mode: PhonePlayer.Repeat, times: Int): String = when (mo
 }
 
 /**
- * A repeat mode's icon, as Namida draws it: the count inside a broken ring for a number of
+ * A repeat mode's icon, as the app draws it: the count inside a broken ring for a number of
  * times, and a small shuffle at the corner of the queue's for shuffled rounds.
  */
 @Composable
@@ -1424,7 +1424,7 @@ private fun RepeatIcon(mode: PhonePlayer.Repeat, times: Int, tint: Color, size: 
 }
 
 /**
- * Namida's repeat button: a tap opens its menu (Namida's popup, over the row), with the five
+ * The repeat button: a tap opens its menu (the popup, over the row), with the five
  * ways to repeat, the one on lit in the song's colour, and the count for "more times" set with
  * its − and +.
  */
@@ -1432,7 +1432,7 @@ private fun RepeatIcon(mode: PhonePlayer.Repeat, times: Int, tint: Color, size: 
 private fun RepeatButton(mode: PhonePlayer.Repeat, times: Int, onPick: (PhonePlayer.Repeat) -> Unit, onTimes: (Int) -> Unit) {
     val nc = Nm.c
     var open by remember { mutableStateOf(false) }
-    // Namida's icon colour in its menus: the song's colour, part see-through, over the text colour.
+    // The icon colour in its menus: the song's colour, part see-through, over the text colour.
     val iconColour = nc.main.copy(alpha = 120 / 255f).compositeOver(nc.onSurface)
     Box {
         Box(
@@ -1440,7 +1440,7 @@ private fun RepeatButton(mode: PhonePlayer.Repeat, times: Int, onPick: (PhonePla
                 .semantics { contentDescription = repeatLabel(mode, times).let { if (it.startsWith("Repeat")) it else "Repeat: " + it.replaceFirstChar(Char::lowercase) } },
             contentAlignment = Alignment.Center,
         ) { RepeatIcon(mode, times, nc.onSecondaryContainer) }
-        if (open) NamidaMenu(onDismiss = { open = false }) { close ->
+        if (open) MusicMenu(onDismiss = { open = false }) { close ->
             // The four ways, as the page offers them ("a number more times" is not offered).
             PhonePlayer.Repeat.entries.filter { it != PhonePlayer.Repeat.TIMES }.forEach { m ->
                 val on = m == mode

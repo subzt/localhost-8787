@@ -126,21 +126,21 @@ import kotlin.math.abs
 import kotlin.math.min
 
 /*
- * The phone's Music, full screen, with Namida's library underneath (github.com/namidaco/namida):
+ * The phone's Music, full screen, with the library underneath:
  * its pages a swipe apart, an album's own page pushed over them with the cover flying, the
  * search over whichever is showing, and every one of its motions; drawn clean and black (white
  * in the light theme), in the phone's own type, with no colour but the app's (cleanColors in
- * NamidaStyle.kt). The page in the browser is drawn the same way. Back returns to the app.
+ * MusicStyle.kt). The page in the browser is drawn the same way. Back returns to the app.
  */
 
 /** The app bar, with the switch between the pages in it. */
 private val AppBarHeight = 56.dp
 
-/** Namida's page change: quick to leave, slow to arrive. */
+/** The page change: quick to leave, slow to arrive. */
 private val PageEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /**
- * The iOS push Namida uses for a page (Flutter's linearToEaseOut). Its pop, easeInToLinear, is the
+ * The iOS push the app uses for a page (Flutter's linearToEaseOut). Its pop, easeInToLinear, is the
  * same curve played backwards, so going back is this one run from 1 to 0.
  */
 private val LinearToEaseOut = CubicBezierEasing(0.35f, 0.91f, 0.33f, 0.97f)
@@ -157,7 +157,7 @@ private fun heroRect(shelf: MusicShelf, p: Float): androidx.compose.ui.geometry.
 
 /**
  * The Music screen. [miniRoom] is what the mini player takes above the bar while something is
- * queued; [motion] sinks the bar away as the player opens, as Namida's does.
+ * queued; [motion] sinks the bar away as the player opens.
  */
 @Composable
 fun MusicScreen(
@@ -198,7 +198,7 @@ fun MusicScreen(
     val top = albumTop
     val bottom = bottomInset + (if (cur != null) miniRoom else 0.dp) + 16.dp
 
-    // Namida pushes a page the iOS way: in from the right over 400 ms, quick to leave and slow
+    // The app pushes a page the iOS way: in from the right over 400 ms, quick to leave and slow
     // to arrive, the pages under it drawn a third of the way aside; back, the same in reverse.
     val push = remember { Animatable(if (shelf.open != null) 1f else 0f) }
     var shownAlbum by remember { mutableStateOf(shelf.open) }
@@ -258,15 +258,15 @@ fun MusicScreen(
     }
     val widthPx = remember { floatArrayOf(0f) }
     val origin = remember { floatArrayOf(0f, 0f) }
-    // The pages come in one after another the first time they show, as Namida's do.
+    // The pages come in one after another the first time they show, as the do.
     LaunchedEffect(Unit) { shelf.trackEntrance.restart(); shelf.albumEntrance.restart(); shelf.artistEntrance.restart(); shelf.likedEntrance.restart() }
 
     CompositionLocalProvider(
-        LocalNamida provides nc,
+        LocalMusic provides nc,
         LocalPalette provides nc.asPalette(base),
         LocalTextStyle provides Nm.medium,
     ) {
-        // As Namida's pages do, the screen sinks back a little (5%) as the player opens over it.
+        // as the pages do, the screen sinks back a little (5%) as the player opens over it.
         Box(Modifier.fillMaxSize().background(nc.bg)
             .onGloballyPositioned { c -> widthPx[0] = c.size.width.toFloat(); val o = c.boundsInRoot(); origin[0] = o.left; origin[1] = o.top }
             .graphicsLayer {
@@ -394,13 +394,13 @@ fun MusicScreen(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom - 4.dp),
             )
 
-            NamidaSnackHost(acts.snack, statusTop)
+            MusicSnackHost(acts.snack, statusTop)
         }
     }
 }
 
-/** The app's palette in Namida's colours, for the few shared pieces drawn on these screens. */
-internal fun NamidaColors.asPalette(base: Palette): Palette = base.copy(
+/** The app's palette in the colours, for the few shared pieces drawn on these screens. */
+internal fun MusicColors.asPalette(base: Palette): Palette = base.copy(
     bg = bg, surface = card, surface2 = secondaryContainer,
     text = large, muted = small, faint = small.copy(alpha = small.alpha * 0.6f),
     outline = onSurface.copy(alpha = 0.12f), accent = primary, onAccent = if (dark) Color.Black else Color.White,
@@ -415,8 +415,8 @@ private class TrackActions(val player: PhonePlayer, val shelf: MusicShelf, val f
     fun album(t: TrackDto) { shelf.albumOf[t.id]?.let { shelf.openAlbum(it) } }
     fun credit(s: String) = shelf.credit(s)
     fun heart(t: TrackDto) = favourites.toggle(t.id)
-    /** Namida's note along the top, for what was done out of sight (a song swiped to play next). */
-    val snack = NamidaSnack()
+    /** The note along the top, for what was done out of sight (a song swiped to play next). */
+    val snack = MusicSnack()
 }
 
 // ---------------------------------------------------------------------------- the pages
@@ -530,7 +530,7 @@ private fun AlbumsPage(
         ) {
             noteFor(shelf, albums.isEmpty())?.let { n -> item(key = "note", span = { GridItemSpan(maxLineSpan) }) { LibraryNote(n, requestMusic) } }
             itemsIndexed(albums, key = { _, a -> a.key }) { i, a ->
-                // Namida's grid comes in by row and column, each card over 400/3 ms; a change in
+                // The grid comes in by row and column, each card over 400/3 ms; a change in
                 // how many across slides each card to its new place.
                 val first = grid.firstVisibleItemIndex
                 AlbumTile(
@@ -544,7 +544,7 @@ private fun AlbumsPage(
 }
 
 /**
- * An album's page, as Namida's: the cover in its frame with the name, who it is by and the
+ * An album's page: the cover in its frame with the name, who it is by and the
  * year, shuffle and Play Last; then how many songs and how long, in the order chosen; then its
  * songs, each cover marked with the song's number.
  */
@@ -564,7 +564,7 @@ private fun AlbumPage(
     val songs = remember(a, shelf.albumSort, shelf.albumDesc, shelf.albumQuery) { shelf.albumTracks(a) }
     val playingId = now.current?.id
     val albumColors = rememberArtworkColors(a.coverId, tintedSurface = true)
-    CompositionLocalProvider(LocalNamida provides albumColors) {
+    CompositionLocalProvider(LocalMusic provides albumColors) {
     LazyColumn(Modifier.fillMaxSize().background(Nm.c.bg).padding(top = top), state = list, contentPadding = PaddingValues(bottom = bottom)) {
         item(key = "head") { AlbumHead(a, shelf, now, pushOffset, acts) }
         item(key = "order") { AlbumTrackOrder(a, shelf) }
@@ -681,9 +681,9 @@ private fun AlbumTrackOrder(a: Album, shelf: MusicShelf) {
                 Text(SORTS[shelf.albumSort], style = Nm.small.copy(fontSize = 12.sp, color = Nm.c.primary))
                 Icon(Iconsax.Down, "Change track order", tint = Nm.c.primary, modifier = Modifier.size(16.dp).rotate(if (shelf.albumDesc) 180f else 0f))
             }
-            if (open) NamidaMenu(onDismiss = { open = false }) { close ->
+            if (open) MusicMenu(onDismiss = { open = false }) { close ->
                 SORTS.forEachIndexed { index, label ->
-                    NamidaMenuItem(SORT_ICONS[index], label, selected = shelf.albumSort == index, onClick = {
+                    MusicMenuItem(SORT_ICONS[index], label, selected = shelf.albumSort == index, onClick = {
                         if (shelf.albumSort == index) shelf.albumDesc = !shelf.albumDesc else { shelf.albumSort = index; shelf.albumDesc = false }
                         close()
                     })
@@ -720,13 +720,13 @@ private fun LibraryNote(note: String, requestMusic: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text("Only music: not your photos or your other files. The same permission lets the laptop play it.", style = Nm.small)
         Spacer(Modifier.height(14.dp))
-        NamidaButton("Allow music access", null, Modifier.fillMaxWidth(), onClick = requestMusic)
+        MusicButton("Allow music access", null, Modifier.fillMaxWidth(), onClick = requestMusic)
     }
     else Text(note, style = Nm.medium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(28.dp))
 }
 
 /**
- * A song, as Namida lists one: the cover, the title, who it is by, the album and year;
+ * A song, as the app lists one: the cover, the title, who it is by, the album and year;
  * how long it is and its heart on the right; and the menu. On the tile colour; the song playing
  * is lit in the song's colour with white words, and its cover gives a little.
  */
@@ -744,12 +744,12 @@ private fun TrackTile(
     onClick: () -> Unit,
 ) {
     val nc = Nm.c
-    // Lit and unlit over 300 ms, the cover giving a little over 400, as Namida's tiles change:
+    // Lit and unlit over 300 ms, the cover giving a little over 400, as the tiles change:
     // here the words take the lit colour rather than the tile.
     val lit by animateFloatAsState(if (current) 1f else 0f, tween(300), label = "lit")
     val shrink by animateFloatAsState(if (current) 0.94f else 1f, tween(400, easing = FastOutSlowInEasing), label = "thumb")
     val line = hairline()
-    // Namida's swipe: pull the tile left and Play After shows from under it; let go past it and
+    // The swipe: pull the tile left and Play After shows from under it; let go past it and
     // the song plays after the one playing. A pull to the right is left for the pages' swipe.
     val scope = rememberCoroutineScope()
     val view = LocalView.current
@@ -944,11 +944,11 @@ private fun AlbumHead(a: Album, shelf: MusicShelf, now: PhonePlayer.State, pushO
 }
 
 private val SORTS = listOf("Track number", "Title", "Duration", "Artist")
-/** Namida's icons for the four. */
+/** The icons for the four. */
 private val SORT_ICONS = listOf(Iconsax.Hashtag, Iconsax.Music, Iconsax.Clock, Iconsax.Microphone)
 
 /**
- * The album's "···": play it next or last, search it, and the order of its songs (Namida's four,
+ * The album's "···": play it next or last, search it, and the order of its songs (the four,
  * the one chosen ticked; choosing it again turns it round).
  */
 @Composable
@@ -960,13 +960,13 @@ private fun AlbumMenu(a: Album, shelf: MusicShelf, acts: TrackActions) {
             Modifier.size(48.dp).clip(MusicShape.Control).clickable { open = true },
             contentAlignment = Alignment.Center,
         ) { Icon(BlazeIcons.Dots, "More for ${a.title}", tint = nc.onSurface, modifier = Modifier.size(20.dp)) }
-        if (open) NamidaMenu(onDismiss = { open = false }) { close ->
-            NamidaMenuItem(Iconsax.Next, "Play next", onClick = { close(); acts.player.playNext(a.tracks) })
-            NamidaMenuItem(Iconsax.PlayLast, "Play last", onClick = { close(); acts.last(a.tracks) })
-            NamidaMenuItem(Iconsax.Search, "Search this album", onClick = { close(); shelf.albumSearching = true })
+        if (open) MusicMenu(onDismiss = { open = false }) { close ->
+            MusicMenuItem(Iconsax.Next, "Play next", onClick = { close(); acts.player.playNext(a.tracks) })
+            MusicMenuItem(Iconsax.PlayLast, "Play last", onClick = { close(); acts.last(a.tracks) })
+            MusicMenuItem(Iconsax.Search, "Search this album", onClick = { close(); shelf.albumSearching = true })
             SORTS.forEachIndexed { i, s ->
                 val on = i == shelf.albumSort
-                NamidaMenuItem(SORT_ICONS[i], if (on) s + if (shelf.albumDesc) "  ↓" else "  ↑" else s, selected = on, onClick = {
+                MusicMenuItem(SORT_ICONS[i], if (on) s + if (shelf.albumDesc) "  ↓" else "  ↑" else s, selected = on, onClick = {
                     close()
                     if (on) shelf.albumDesc = !shelf.albumDesc else { shelf.albumSort = i; shelf.albumDesc = false }
                 })

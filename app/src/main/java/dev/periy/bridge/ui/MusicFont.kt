@@ -6,7 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import dev.periy.bridge.R
 
 /**
- * Lexend Deca (SIL Open Font License 1.1), the typeface Namida is set in: the music screens
+ * Lexend Deca (SIL Open Font License 1.1), the typeface the app is set in: the music screens
  * and the player use it; the rest of the app keeps its own.
  */
 val LexendDeca: FontFamily = FontFamily(

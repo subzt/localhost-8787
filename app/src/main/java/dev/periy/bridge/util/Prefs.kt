@@ -119,7 +119,7 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean(K_COVER_LOOKUP, true)
         set(v) = sp.edit { putBoolean(K_COVER_LOOKUP, v) }
 
-    /** The phone's player shows the song's lyrics over its cover (Namida's lyrics button). */
+    /** The phone's player shows the song's lyrics over its cover (the lyrics button). */
     var lyricsShown: Boolean
         get() = sp.getBoolean(K_LYRICS_SHOWN, true)
         set(v) = sp.edit { putBoolean(K_LYRICS_SHOWN, v) }

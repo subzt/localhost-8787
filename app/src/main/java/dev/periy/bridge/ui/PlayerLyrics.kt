@@ -85,8 +85,8 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 
 /**
- * The song's lyrics over its cover, as Namida's player shows them when its lyrics button is on:
- * the cover blurred under a veil of the song's colour, and the lines over it in Namida's medium
+ * The song's lyrics over its cover, as the player shows them when its lyrics button is on:
+ * The cover blurred under a veil of the song's colour, and the lines over it in the medium
  * style, centred. The line being sung sits in the middle on a card of the song's colour; the
  * lines around it fade the further they are from it. Word by word, for songs timed that way,
  * each word lights as it is sung; in a long gap three dots fill across it. A tap on a line goes
@@ -125,7 +125,7 @@ private fun itemAt(items: List<LyricItem>, at: Long): Int {
 
 /**
  * The lyrics, laid out at the full player's cover size (the motion scales them with it), or
- * with [full], as Namida's full-page lyrics: large, from the left, the line being sung on a soft
+ * with [full], as the full-page lyrics: large, from the left, the line being sung on a soft
  * card. [live]: whether they take taps and scrolling (only while the player is open on them).
  * Over the cover a tap opens the full page ([onOpen]); on the full page a tap on a line goes to it.
  */
@@ -145,7 +145,7 @@ internal fun LyricsOverCover(
 ) {
     val nc = Nm.c
     val hot = remember(tint) { vividOf(tint) }
-    // Namida fades the lyrics out at the top and bottom edges.
+    // The app fades the lyrics out at the top and bottom edges.
     val fade = Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent()
         drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.14f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
@@ -211,7 +211,7 @@ internal fun LyricsOverCover(
     }
 }
 
-/** A line on Namida's full-page lyrics: large and bold, from the left. */
+/** A line on the full-page lyrics: large and bold, from the left. */
 private val FullLine = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp)
 
 /** Glides so item [index] sits at [at] of the way down: its middle at the middle, or (above the middle) its top there. */
@@ -481,7 +481,7 @@ private fun Dots(gap: GapItem, on: Boolean, state: State<PhonePlayer.State>, tic
 }
 
 /**
- * Namida's lyrics button: its document icon while lyrics are on (with a ? when the song has
+ * The lyrics button: its document icon while lyrics are on (with a ? when the song has
  * none, an x when they could not be looked up), its slashed card while off.
  */
 @Composable

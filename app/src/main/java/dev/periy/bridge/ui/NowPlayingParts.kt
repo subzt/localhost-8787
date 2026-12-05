@@ -148,7 +148,7 @@ internal fun WaveSeek(
     val density = LocalDensity.current
     val appear = animateFloatAsState(if (env != null) 1f else 0f, tween(700, easing = FastOutSlowInEasing), label = "wave")
     var widthPx by remember { mutableIntStateOf(0) }
-    // Namida's waveform: many fine bars close together, each a little over half its pitch wide.
+    // The waveform: many fine bars close together, each a little over half its pitch wide.
     val pitch = with(density) { 2.5.dp.toPx() }
     val count = if (widthPx > 0) (widthPx / pitch).toInt().coerceAtLeast(8) else 0
     val barW = pitch * 0.54f
@@ -213,7 +213,7 @@ internal fun WaveSeek(
                 val s = live.value
                 val pos = scrub.value ?: s.positionNow()
                 val f = if (s.durationMs > 0) (pos.toFloat() / s.durationMs).coerceIn(0f, 1f) else 0f
-                // Spaced evenly, a gap before, between and after the bars, as Namida's are.
+                // Spaced evenly, a gap before, between and after the bars, as the are.
                 val gap = (size.width - barW * n) / (n + 1)
                 val step = barW + gap
                 val minH = 2.dp.toPx()
@@ -356,7 +356,7 @@ internal fun QueuePanel(
     val favourites = androidx.compose.ui.platform.LocalContext.current.container.favourites
     val hearts by favourites.ids.collectAsState()
     Box(modifier) {
-        // Namida's queue: a sheet with corners of 32, its header washed in the song's colour.
+        // The queue: a sheet with corners of 32, its header washed in the song's colour.
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).background(nc.bg)) {
             QueueHeader(state, onShuffle = { player.setShuffle(!state.shuffle) }, onClose = { motion.expand() })
             LazyColumn(
@@ -550,16 +550,16 @@ private val ROW_H = 64.dp
 
 // ---------------------------------------------------------------------------- the sound controls
 
-/** Namida's dialogs come and go over 300 ms. */
+/** The dialogs come and go over 300 ms. */
 private const val DIALOG_MS = 300
 
-/** Tuned to 432 Hz, as a pitch: Namida's one-tap choice beside Pitch. */
+/** Tuned to 432 Hz, as a pitch: the one-tap choice beside Pitch. */
 private const val HZ432 = 432f / 440f
 
 private fun toSemitones(ratio: Float): Float = if (ratio <= 0f) -12f else (12.0 * ln(ratio.toDouble()) / ln(2.0)).toFloat()
 private fun fromSemitones(st: Float): Float = 2.0.pow(st / 12.0).toFloat()
 
-/** Namida's figures: a percentage to two places at most (100.0%, 98.18%), speed as 1.00x, pitch as 0.0 st. */
+/** The figures: a percentage to two places at most (100.0%, 98.18%), speed as 1.00x, pitch as 0.0 st. */
 private fun percent(v: Float): String {
     val p = (v * 10000f).roundToInt() / 100.0
     return (if (p % 1.0 == 0.0) String.format(Locale.US, "%.1f", p) else p.toString()) + "%"
@@ -569,7 +569,7 @@ private fun stText(st: Float) = String.format(Locale.US, "%.1f st", st)
 private fun wholePercent(v: Float) = "${(v * 100).roundToInt()}%"
 
 /**
- * Namida's Configure dialog, from the player's chip or its sound button, presented as Namida
+ * The Configure dialog, from the player's chip or its sound button, presented
  * presents every dialog: the player behind blurred ([fade] is how far, for the player to read)
  * under black at 45%, the dialog at 0.96 of its size, the whole fading in over 300 ms. Its title
  * centred on a band across the top; pitch, speed and volume, each a line (its icon, its name,
@@ -685,14 +685,14 @@ internal fun SoundSheet(player: PhonePlayer, state: PhonePlayer.State, fade: Mut
             ) {
                 NmIconButton(Iconsax.Reset, "Put them all back", 24.dp, 8.dp, 0.dp, nc.secondary) { set(1f, 1f, 1f) }
                 Spacer(Modifier.width(6.dp))
-                NamidaButton("Done", null, onClick = close)
+                MusicButton("Done", null, onClick = close)
             }
         }
     }
 }
 
 /**
- * Namida's icon button: the icon and nothing round it, dimmed to half while pressed. With
+ * The icon button: the icon and nothing round it, dimmed to half while pressed. With
  * [repeat], held down it goes on doing it, ten times a second.
  */
 @Composable
@@ -734,7 +734,7 @@ internal fun NmIconButton(
 }
 
 /**
- * One of the sound controls' lines, as Namida's: its icon, its name (and under it how it is
+ * One of the sound controls' lines: its icon, its name (and under it how it is
  * counted, where that can change), its value, then any quick choice and the restore.
  */
 @Composable
@@ -780,7 +780,7 @@ private fun SoundLine(
     }
 }
 
-/** Namida's small quick choice beside a line's value: lit more while it is on, a mark sliding in before its words. */
+/** The small quick choice beside a line's value: lit more while it is on, a mark sliding in before its words. */
 @Composable
 private fun SoundChip(text: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit, mark: @Composable () -> Unit) {
     val nc = Nm.c
@@ -800,11 +800,11 @@ private fun SoundChip(text: String, on: Boolean, enabled: Boolean = true, onClic
     }
 }
 
-/** Flutter's fastLinearToSlowEaseIn, which Namida's quick choices come in on. */
+/** Flutter's fastLinearToSlowEaseIn, which the quick choices come in on. */
 private val FastLinearToSlowEaseIn = CubicBezierEasing(0.18f, 1f, 0.04f, 1f)
 
 /**
- * Namida's slider with a step either side: the Material kind it uses (a track 6 thick, lit from
+ * The slider with a step either side: the Material kind it uses (a track 6 thick, lit from
  * the left up to an upright thumb 5 by 24, with a gap of 4 either side of it and small corners
  * there), moved by sliding along it, a tap on it moving nothing; while sliding, the value shows
  * on a label over the thumb. The steps go by [arrowStep], held down ten a second.

@@ -1246,16 +1246,16 @@
     background: color-mix(in srgb, var(--nm-tint40) 60%, var(--nm-bg)); }
 
   /* ---------------------------------------------------------------- the player, full screen
-     After Namida's player, as the phone's is. The bar along the bottom grows into it: drag the
+     The player, as the phone's is. The bar along the bottom grows into it: drag the
      bar up (or click its cover) and its cover, title and buttons fly to their places in a player
      the size of the window, the waveform and the rest coming in last; drag on up for the queue.
      Sideways, the cover and title slide to the song before or after. The cover keeps still (no
      swell, unlike the phone's), the seek bar is the song's own waveform, the colour is the cover's, and specks
      drift behind it. Every piece is placed by the script from one number as it moves, so the
      pieces here are laid out at their full size and only scaled on the way. */
-  /* Everything in it takes the cover's colour, as Namida's player does: the ground a deep (in
+  /* Everything in it takes the cover's colour: the ground a deep (in
      light, a pale) shade of it, the quiet text and the surfaces faintly tinted by it. */
-  /* Lexend Deca (SIL OFL 1.1), the typeface Namida is set in, from the phone. */
+  /* Lexend Deca (SIL OFL 1.1), the typeface the app is set in, from the phone. */
   @font-face { font-family: "Lexend Deca"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/lexend-deca-latin-ext-400-normal.woff2) format("woff2");
     unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
   @font-face { font-family: "Lexend Deca"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/lexend-deca-latin-400-normal.woff2) format("woff2");
@@ -1272,7 +1272,7 @@
     unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
   @font-face { font-family: "Lexend Deca"; font-style: normal; font-weight: 700; font-display: swap; src: url(/fonts/lexend-deca-latin-700-normal.woff2) format("woff2");
     unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-  /* The --nm-* colours are Namida's theme worked out from the cover (npNamidaColours), as the phone's player does. */
+  /* The --nm-* colours are the theme worked out from the cover (npCoverColours), as the phone's player does. */
   .np { position: fixed; inset: 0; z-index: 44; pointer-events: none; color: var(--nm-medium, var(--txt)); --pl-tint: #48484F;
     font-family: "Lexend Deca", var(--font, system-ui), sans-serif;
     --np-sub: var(--nm-small, color-mix(in srgb, var(--pl-tint) 22%, var(--sub))); --np-surface: var(--nm-bg, color-mix(in srgb, var(--pl-tint) 20%, var(--surface)));
@@ -1291,9 +1291,9 @@
   .np-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.28; pointer-events: none; }
   .np-line.t { font-weight: 700; letter-spacing: -.02em; }
   .np-line.a { color: var(--np-sub); }
-  /* Open, the two lines trade places as Namida has them: the artist large and bold, the song under it.
+  /* Open, the two lines trade places: the artist large and bold, the song under it.
      They cross while faded out, and change weight there, unseen. */
-  /* Open, both are in Namida's medium style (600, the text colour at 180/255): the artist at 20, the song at 15. */
+  /* Open, both are in the medium style (600, the text colour at 180/255): the artist at 20, the song at 15. */
   .np-slots.full .np-line.t, .np-slots.full .np-line.a { font-weight: 600; letter-spacing: 0; color: var(--nm-medium, var(--txt)); }
   .np-slots.bare .np-line.a i { display: none; }
   /* The bar says the album after the artist; the player does not: that part fades as it grows. */
@@ -1303,7 +1303,7 @@
     color: var(--nm-icon, var(--txt)); cursor: pointer; transition: transform .25s cubic-bezier(.3,1.4,.5,1), background .15s; }
   .np-btn:hover { background: color-mix(in srgb, var(--txt) 8%, transparent); }
   .np-btn:active { transform: scale(.88); }
-  /* Iconsax, in its Broken style, as Namida draws its icons: a 1.5 line with rounded ends. */
+  /* Iconsax, in its Broken style, as the app draws its icons: a 1.5 line with rounded ends. */
   .np-btn svg { width: 47%; height: 47%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .np-btn svg .fill { fill: currentColor; stroke: none; }
   .np-btn.on { color: var(--nm-primary, color-mix(in srgb, var(--pl-tint) 62%, var(--txt))); }
@@ -1321,7 +1321,7 @@
   /* The play button: a disc in the cover's colour, lit from the top left, glowing onto the page. */
   /* It starts as the bar's own button and turns into the disc as it grows (--k, 0 to 1), so the
      hand-over from the bar is seamless both ways. */
-  /* As Namida's: the disc in the cover's colour going grey towards its lower right, glowing onto
+  /* As the: the disc in the cover's colour going grey towards its lower right, glowing onto
      the player in the same colour, with the outline of play or pause on it. */
   .np-play .np-btn { position: relative; overflow: hidden; background: var(--txt); color: var(--surface);
     box-shadow: 0 2px 8px 1px color-mix(in srgb, var(--nm-main, var(--pl-tint)) calc(var(--k, 1) * 63%), transparent); }
@@ -1333,7 +1333,7 @@
   .np-play .np-btn .i0 { opacity: calc(1 - var(--k, 1)); }
   .np-play .np-btn .i1 { opacity: var(--k, 1); color: rgba(255,255,255,.706); }
   .np-play .np-btn svg { position: relative; width: 40%; height: 40%; }
-  /* Namida's disc: a 40 icon on a 68 disc. */
+  /* The disc: a 40 icon on a 68 disc. */
   .np-play .np-btn .i1 svg { width: 59%; height: 59%; stroke-width: 1.5; }
   .np-row { display: flex; align-items: center; gap: 6px; padding: 0 12px; pointer-events: auto; }
   .np-row .np-sq { width: 44px; height: 44px; flex: 0 0 44px; }
@@ -1346,7 +1346,7 @@
   .np-where span { font-size: 12px; font-weight: 550; color: var(--sub); font-variant-numeric: tabular-nums; }
   .np-where b { max-width: 100%; font-size: 15.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* What the file is, in the lit colour, with the bit depth in a badge; one text of up to two lines
-     (Namida's headphones and "Audio" before it are left out). A click opens the sound controls. */
+     (the headphones and "Audio" before it are left out). A click opens the sound controls. */
   .np-chip { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: calc(100% - 110px); margin-right: auto; padding: 6px 8px;
     border: 0; border-radius: 12px; background: none; color: var(--nm-on-sec, var(--txt)); font: inherit; cursor: pointer; transition: background .15s; text-align: left; }
   .np-chip:hover { background: color-mix(in srgb, var(--txt) 7%, transparent); }
@@ -1356,7 +1356,7 @@
   #np-chip-t .bits { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; padding: 1px 4px; border-radius: 4px; vertical-align: 1px;
     background: color-mix(in srgb, var(--nm-cardc, var(--surface)) 24%, transparent); font-size: 11px; font-weight: 400; color: var(--nm-primary, var(--sub)); }
   #np-chip-t .bits svg { width: 12px; height: 12px; }
-  /* Namida's repeat icons: the count inside a broken ring for "more times", a small shuffle at the
+  /* The repeat icons: the count inside a broken ring for "more times", a small shuffle at the
      corner of the queue's for shuffled rounds. */
   .rep-ic { position: relative; display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--nm-icon); }
   .rep-ic > svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.5; }
@@ -1365,7 +1365,7 @@
   .rep-ic i svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; }
   #np-repeat .rep-ic, #pl-repeat .rep-ic { width: 20px; height: 20px; color: inherit; }
   #np-repeat .rep-ic > svg, #np-repeat .rep-ic i svg, #pl-repeat .rep-ic > svg, #pl-repeat .rep-ic i svg { width: 100%; height: 100%; }
-  /* Its menu (Namida's popup, over the row): the five ways to repeat, the one on lit in the song's colour. */
+  /* Its menu (the popup, over the row): the five ways to repeat, the one on lit in the song's colour. */
   .nml-pop.nm-rep { width: 264px; max-width: calc(100vw - 20px); }
   .nm-rep .lb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nm-rep .rr { display: flex; align-items: center; gap: 8px; margin: 2px 4px; padding: 8px; border-radius: 12px; cursor: pointer;
@@ -1383,10 +1383,10 @@
   .np-seek { display: block; text-align: center; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; pointer-events: none; }
   .np-times { display: flex; justify-content: space-between; font-size: 13px; font-weight: 550; color: var(--nm-small, color-mix(in srgb, var(--txt) 78%, transparent));
     font-variant-numeric: tabular-nums; pointer-events: none; }
-  /* Namida's Configure dialog, presented as Namida presents dialogs: what is behind blurred 5 under
+  /* The Configure dialog, presented as the app presents dialogs: what is behind blurred 5 under
      black at 45%, the dialog at 0.96 of its size on its dialog colour, rounded 24, fading over 300 ms.
      Its title centred on a band of the card colour; each control a line (the icon in the secondary
-     colour, its name, its value, a restore) over Namida's Material slider (a track 6 thick lit up to
+     colour, its name, its value, a restore) over the Material slider (a track 6 thick lit up to
      an upright thumb 5 by 24, a gap of 4 either side of it) with a step either side; reset all and
      Done along the foot. */
   .np-sheet { position: absolute; inset: 0; pointer-events: auto; z-index: 3; font-family: "Lexend Deca", system-ui, sans-serif; opacity: 0; transition: opacity .3s cubic-bezier(0,0,.2,1); }
@@ -1409,7 +1409,7 @@
   .np-restore svg, .np-reset svg { width: 20px; height: 20px; }
   .np-sheet svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .np-sl-row { display: flex; align-items: center; padding: 0 12px; }
-  /* Namida's icon button: the icon alone, dimmed to half while pressed. */
+  /* The icon button: the icon alone, dimmed to half while pressed. */
   .np-step { display: grid; place-items: center; padding: 4px; border: 0; background: none; cursor: pointer; color: var(--nm-secondary, var(--txt)); transition: opacity .2s; -webkit-tap-highlight-color: transparent; }
   .np-step:active { opacity: .5; }
   .np-step svg { width: 20px; height: 20px; }
@@ -1457,12 +1457,12 @@
   .np-eq-note { margin: 0; padding: 8px 20px; font-size: 11px; color: var(--nm-small, var(--sub)); }
   .np-card-actions .np-reset { padding: 0 8px; }
   .np-card-actions .np-reset svg { width: 24px; height: 24px; }
-  /* Namida's button: a faint wash of the colour with a hairline edge in it, capsule, words alone given room. */
+  /* The button: a faint wash of the colour with a hairline edge in it, capsule, words alone given room. */
   .np-done { min-height: 36px; padding: 10px 30px; border: 0.5px solid color-mix(in srgb, var(--nm-primary) 18%, transparent); border-radius: 20px;
     font: 600 13.95px "Lexend Deca", system-ui, sans-serif; cursor: pointer; background: color-mix(in srgb, var(--nm-primary) 6%, transparent); color: var(--nm-button-fg, var(--txt)); }
   .np-done:hover { background: color-mix(in srgb, var(--nm-primary) 12%, transparent); }
-  /* Namida's queue: a sheet with corners of 32; its header washed in the song's colour ("Queue", where
-     in it and the time left, round buttons, and back down); its songs as Namida's tiles; and a row
+  /* The queue: a sheet with corners of 32; its header washed in the song's colour ("Queue", where
+     in it and the time left, round buttons, and back down); its songs as the tiles; and a row
      along its foot to clear some of it, go to the song playing, and shuffle what is left. */
   .np-queue { display: flex; flex-direction: column; overflow: hidden; border-radius: 32px 32px 0 0; background: var(--nm-bg, var(--surface)); pointer-events: auto;
     box-shadow: 0 -20px 50px -30px rgba(0,0,0,.5); }
@@ -1625,11 +1625,11 @@
   #fs-list .row .sr-action { flex: 0 0 auto; }
 
   /* ================================================================ Music, as the phone's
-     The same Music as the app (Namida's, as the phone draws it), fit to the window. Its colours are
-     the song playing's (--nm-*, worked out by npNamidaColours() for the whole page), its type Lexend
-     Deca at Namida's sizes (its text at nine tenths), its icons Iconsax. */
+     The same Music as the app (as the phone draws it), fit to the window. Its colours are
+     The song playing's (--nm-*, worked out by npCoverColours() for the whole page), its type Lexend
+     Deca at the sizes (its text at nine tenths), its icons Iconsax. */
 
-  /* ---- the mini player: Namida's card, floating over the page. 82 high, 6 in from the sides, the
+  /* ---- the mini player: the card, floating over the page. 82 high, 6 in from the sides, the
      cover 58 with 12 around it and corners of 6, corners of 20; the song over its artist; previous,
      the play disc in the song's colour and next; the song's progress a hairline along its foot. It
      sits 12 over Music's own bar, and over the tabs along the bottom on a narrow screen. */
@@ -1667,10 +1667,10 @@
   body.mon-dock .mon-sheet { bottom: 0; }
 
   /* ================================================================ Music's library, as the phone's
-     (MusicScreen.kt), fitted to the window: Namida's app bar, a shade lighter than the page with a
-     line along its foot, holding the page's count and the search; Tracks, Albums and Liked (Namida's
-     tiles and cards), an album pushed over them; Namida's bar along the foot. All in the song's
-     colours (--nm-*), in Lexend Deca at Namida's sizes (its font scale, 0.9, taken in). */
+     (MusicScreen.kt), fitted to the window: the app bar, a shade lighter than the page with a
+     line along its foot, holding the page's count and the search; Tracks, Albums and Liked (the
+     tiles and cards), an album pushed over them; the bar along the foot. All in the song's
+     colours (--nm-*), in Lexend Deca at the sizes (its font scale, 0.9, taken in). */
   :root:root body[data-tab="music"] .main { padding: 0; }
   :root:root .main > section[data-panel="music"] { max-width: none; margin: 0; }
   body[data-tab="music"] .page-head { display: none; }
@@ -1705,7 +1705,7 @@
   .nml-bi { display: grid; place-items: center; padding: 6px 2px; margin-right: 10px; border: 0; border-radius: 50%; background: none; color: var(--nm-icon); cursor: pointer; }
   .nml-bi svg { width: 18px; height: 18px; }
   .nml-bi:hover { color: var(--nm-primary); }
-  /* Namida's search box: grows leftwards out of the search button, over the count as it slides away. */
+  /* The search box: grows leftwards out of the search button, over the count as it slides away. */
   .nml-find { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 7px); left: 56px; right: 116px; height: 42px; border-radius: 21px;
     background: color-mix(in srgb, var(--nm-cardc) 78%, transparent); clip-path: inset(0 0 0 100% round 21px); opacity: 0;
     transition: clip-path .4s var(--nml-ease), opacity .25s; }
@@ -1854,12 +1854,12 @@
     background: color-mix(in srgb, var(--nm-sec) 50%, var(--nm-bg)); font-size: 13.5px; font-weight: 600; }
   .nml-disc span:first-child svg { width: 20px; height: 20px; color: var(--nm-icon); }
   .nml-disc span:last-child { padding: 6px 12px 6px 8px; font-size: 11.7px; font-weight: 500; color: var(--nm-small); }
-  /* Pushed over the pages, as Namida's album page is: in from the right, the page under it a third aside. */
+  /* Pushed over the pages, as the album page is: in from the right, the page under it a third aside. */
   .nml-ghost { position: fixed; z-index: 3; overflow: hidden; pointer-events: none; background: var(--nm-bg); }
   .nml-ghost > * { position: relative; }
   .nml-pushing { box-shadow: -18px 0 18px -18px rgba(0, 0, 0, .35); }
 
-  /* Namida's bar along the foot: Tracks, Albums and Liked, the one on lit in a pill. */
+  /* The bar along the foot: Tracks, Albums and Liked, the one on lit in a pill. */
   .nml-nav { position: fixed; z-index: 38; left: var(--mini-left, 0px); right: var(--mini-right, 0px); bottom: 0; height: 64px;
     padding-bottom: env(safe-area-inset-bottom, 0px); display: flex; background: var(--nm-bar); box-shadow: 0 0 22px var(--nm-shadow);
     transition: transform .3s var(--nml-ease); }
@@ -1895,7 +1895,7 @@
   .nml-dnav button svg { width: 22px; height: 22px; flex: 0 0 auto; }
   .nml-dnav button .tab-pill, .nml-dnav button i { display: none; }
 
-  /* Namida's popup menu: a card rounded 12 with a hairline of the song's colour, shaded corner to
+  /* The popup menu: a card rounded 12 with a hairline of the song's colour, shaded corner to
      corner from the page's colour over the song's to a little more of the song's; a small arrow in
      the song's colour points at what opened it; it fades and grows out of the arrow over 100 ms. */
   .nml-pop { position: fixed; z-index: 80; box-sizing: border-box; width: max-content; min-width: 140px; max-width: min(280px, 50vw); padding: 8px 2px; border-radius: 12px;
@@ -1918,7 +1918,7 @@
   .nml-catch { position: fixed; inset: 0; z-index: 79; }
   .nml-tracks > .nml-disc { grid-column: 1 / -1; }
   .nml-hero { position: fixed; z-index: 29; object-fit: cover; transform-origin: 0 0; pointer-events: none; }
-  /* Namida's note: a card rounded 12 along the top, frosted, with a hairline grey edge; its words
+  /* The note: a card rounded 12 along the top, frosted, with a hairline grey edge; its words
      semibold in the text colour at 70%; a line along its foot counting down the two seconds. It
      drops in over 600 ms, quick then settling, and goes back up the same way. */
   .nml-toast { position: fixed; z-index: 90; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 50%; box-sizing: border-box; width: min(420px, calc(100vw - 48px));
@@ -1934,10 +1934,10 @@
   /* Music keeps its motion whatever the system's reduce-motion setting says: the motion is the point of it. */
 
   /* ================================================================ Music, clean (2026-10)
-     Over Namida's library above, everything it moves kept (the pages rising in, the album pushed
+     Over the library above, everything it moves kept (the pages rising in, the album pushed
      over with its cover flying, the views sliding, a song pulled aside for Play After): on the
      page's own black (pure black when dark), in the page's type, white and greys, the accent from
-     Settings only where a thing is lit. Namida's colours (--nm-*) are the page's own here, so the
+     Settings only where a thing is lit. The colours (--nm-*) are the page's own here, so the
      library no longer takes the colour of the song playing; the player still does. */
   .nml, .nml-pop, .nml-toast, .nml-drawer {
     --mx-dim: color-mix(in srgb, var(--txt) 58%, transparent); --mx-faint: color-mix(in srgb, var(--txt) 32%, transparent);
@@ -2008,7 +2008,7 @@
   @media (min-width: 1000px) { .nml-albums { padding: 4px 40px 0; } }
   @media (max-width: 600px) { .nml-albums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
   .nc { padding: 0; }
-  /* Each album on a card (Namida's): the page's surface colour round the cover and the words, so
+  /* Each album on a card: the page's surface colour round the cover and the words, so
      albums never run into each other; the one playing is outlined. */
   .nc-card { aspect-ratio: auto; display: block; border-radius: 16px; overflow: hidden; padding: 8px; background: var(--surface); box-shadow: 0 0 0 1px var(--mx-edge); transition: none; }
   .nc.playing .nc-card { box-shadow: 0 0 0 1.5px var(--txt); }
@@ -2028,7 +2028,7 @@
   body:not(.music-on) .bars i:nth-child(2) { height: 100% !important; }
   body:not(.music-on) .bars i:nth-child(3) { height: 75% !important; }
   /* The type follows the card's width (cqw): a narrow card in a small grid has smaller words, as
-     Namida's do, rather than the same size cut short. */
+     The do, rather than the same size cut short. */
   .nc-cap { display: block; padding: 7px 2px 1px; }
   .nc-cap b { display: block; font-size: clamp(10px, 8.6cqw, 13.5px); font-weight: 500; color: var(--txt); line-height: 1.3; }
   .nc-cap span { display: block; font-size: clamp(9px, 7.4cqw, 12.5px); color: var(--mx-dim); line-height: 1.35; }
@@ -2126,7 +2126,7 @@
 
   /* ---- The bar: floating at the foot of every tab (over the music, not under a sidebar), the
      cover, the song and who by, the buttons; the song's progress a hairline along its foot. It is
-     still the bar Namida's player grows out of, so its pieces are where the player starts. */
+     still the bar the player grows out of, so its pieces are where the player starts. */
   #player { left: 50%; right: auto; width: min(720px, calc(100vw - 24px)); transform: translateX(-50%); height: 64px; padding: 0 12px 0 10px; border-radius: 18px;
     background: var(--surface); color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--txt) 10%, transparent), 0 16px 40px rgba(0,0,0,.5); }
@@ -2174,7 +2174,7 @@
     .mx-side { bottom: var(--player-h, 0px); }
   }
 
-  /* ---- The player, open: every Namida move kept (the bar growing into it, the cover flying (but
+  /* ---- The player, open: every the app move kept (the bar growing into it, the cover flying (but
      not swelling with the song), the waveform and rows coming in last, sideways to the next song, up
      to the queue), on black with the cover's colour only as a glow behind the cover; white type;
      what the file is between the times. On a wide window the lyrics take the right half. */
@@ -2970,11 +2970,11 @@
   </section>
 
   <section data-panel="music" hidden>
-    <!-- Music, as the phone's (MusicScreen.kt), fitted to the window. Namida's app bar, a shade
+    <!-- Music, as the phone's (MusicScreen.kt), fitted to the window. The app bar, a shade
          lighter than the page so a line runs along its foot: the page's count and what can be
          done to all of it on the left, the search on the right (opening, it slides the count out
          to the left); under it the page, Tracks, Albums or Liked, or an album pushed over them;
-         and Namida's bar along the foot to go between them, the mini player just above it. -->
+         and the bar along the foot to go between them, the mini player just above it. -->
     <div class="nml" id="nml">
       <!-- On a wide window: the library down the left, its search on top, the song count at its foot. -->
       <aside class="mx-side" id="mx-side">
@@ -3202,7 +3202,7 @@
     </div>
     <div class="np-qlist" id="np-qlist"></div>
   </div>
-  <!-- Namida's Configure dialog: its title on a band, speed and volume each a line (icon, name,
+  <!-- The Configure dialog: its title on a band, speed and volume each a line (icon, name,
        value, restore) over a slider with a step either side; reset all and Done. -->
   <div class="np-sheet" id="np-sheet" hidden>
     <div class="np-scrim" id="np-scrim"></div>
@@ -6023,7 +6023,7 @@ function applyTheme(theme) {
   });
   try { localStorage.setItem("blazeit.theme", theme); } catch (e) {}
   if (!$("mon-sheet").hidden) pollMonitor();
-  if (typeof npNamidaColours === "function") npNamidaColours();
+  if (typeof npCoverColours === "function") npCoverColours();
 }
 
 /**
@@ -6586,15 +6586,15 @@ var CLOSE_SVG = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" s
 
 // ------------------------------------------------------------------ Music, as the phone's
 //
-// MusicScreen.kt on the page, fitted to the window: Namida's app bar (the page's count and what
+// MusicScreen.kt on the page, fitted to the window: the app bar (the page's count and what
 // can be done to all of it on the left, the search on the right), Tracks, Albums and Liked in
-// Namida's tiles and cards, an album's page pushed over them the iOS way, and Namida's bar along
+// The tiles and cards, an album's page pushed over them the iOS way, and the bar along
 // the foot to go between them. The views are music.view: "songs" (Tracks), "albums", "liked".
 
 var NML_ORDER = ["songs", "albums", "liked"];
 var NML_SORTS = ["Disc Number", "Title", "Duration", "Artist"];
 var NML_LOSSLESS = ["FLAC", "ALAC", "WAV", "AIFF", "APE", "WV", "DSD"];
-// Namida's push: in over 400 ms, quick to leave and slow to arrive, both ways.
+// The push: in over 400 ms, quick to leave and slow to arrive, both ways.
 var NML_PUSH = "cubic-bezier(.35, .91, .33, .97)";
 var nml = { searching: false, afinding: false, afilter: "", asort: 0, adesc: false, entered: {}, scroll: {}, under: 0, pop: null, hero: null };
 
@@ -6708,11 +6708,11 @@ function renderMusic() {
       }
     }
   }
-  // Namida's pages come in the first time each shows: the first items rise one after another.
+  // The pages come in the first time each shows: the first items rise one after another.
   if (!nml.entered[music.view]) { nml.entered[music.view] = true; nmlEnter(host.firstElementChild); }
 }
 
-/** Namida's entrance: the items on screen slide up 25 and fade in, 50 ms apart, over 400 ms. */
+/** The entrance: the items on screen slide up 25 and fade in, 50 ms apart, over 400 ms. */
 function nmlEnter(box) {
   if (!box || !box.children.length) return;
   var cols = box.classList.contains("nml-albums") ? Math.max(1, getComputedStyle(box).gridTemplateColumns.split(" ").length) : 1;
@@ -6734,7 +6734,7 @@ function playFrom(queue, t, source) {
   startQueue(queue, queue.indexOf(t), source);
 }
 
-/** Songs to play right after the one playing (Namida's Play After), or at the end of the queue. */
+/** Songs to play right after the one playing (the Play After), or at the end of the queue. */
 function queueInsert(tracks, next) {
   if (!tracks.length) return;
   if (!currentTrack()) { startQueue(tracks, 0, songsSource()); return; }
@@ -6751,7 +6751,7 @@ function nmlPlayAll(list, shuffled) {
   startQueue(list, shuffled ? Math.floor(Math.random() * list.length) : 0, songsSource());
 }
 
-/** Namida's note along the top, for a moment (as the phone's). */
+/** The note along the top, for a moment (as the phone's). */
 function nmlToast(text) {
   var t = $("nml-toast");
   if (!t) { t = document.createElement("div"); t.id = "nml-toast"; t.className = "nml-toast"; document.body.appendChild(t); }
@@ -6763,7 +6763,7 @@ function nmlToast(text) {
 
 // ---- the tiles
 
-/** Songs as Namida lists them, each a tile; numbered (on an album's page) by [numberOf]. */
+/** Songs as the app lists them, each a tile; numbered (on an album's page) by [numberOf]. */
 function renderTracks(host, shown, queue, source, numberOf, inAlbum, discs) {
   var box = document.createElement("div");
   box.className = "nml-tracks";
@@ -6776,7 +6776,7 @@ function renderTracks(host, shown, queue, source, numberOf, inAlbum, discs) {
 }
 
 /**
- * A song, as Namida's tile: the cover (with its number on an album's page), the title, who it
+ * A song, as the tile: the cover (with its number on an album's page), the title, who it
  * is by, the album and year; what kind of file, how long and its heart on the right; and its
  * menu. Pulled to the left, Play After shows from under it.
  */
@@ -6843,7 +6843,7 @@ function nmlHearts() {
 }
 
 /**
- * Namida's swipe: a tile pulled left shows Play After from under it (a tick as it passes 96);
+ * The swipe: a tile pulled left shows Play After from under it (a tick as it passes 96);
  * let go past it, the song plays after the one playing. It springs back either way.
  */
 function nmlSwipe(el, t) {
@@ -6888,7 +6888,7 @@ function nmlSwipe(el, t) {
   row.addEventListener("pointercancel", end);
 }
 
-/** A song's menu, from Namida's "more": play it next, play it last, or go to its album. */
+/** A song's menu, from the "more": play it next, play it last, or go to its album. */
 function nmlTrackMenu(btn, t, inAlbum) {
   var items = [
     { icon: "next", label: "Play next", run: function () { queueInsert([t], true); nmlToast("Up next: " + t.title); } },
@@ -6898,7 +6898,7 @@ function nmlTrackMenu(btn, t, inAlbum) {
   nmlPop(btn, items);
 }
 
-/** Namida's popup menu under (or over) [anchor]; a tap anywhere else only closes it. */
+/** The popup menu under (or over) [anchor]; a tap anywhere else only closes it. */
 function nmlPop(anchor, items) {
   nmlPopClose(true);
   var catcher = document.createElement("div");
@@ -6926,7 +6926,7 @@ function nmlPop(anchor, items) {
 }
 
 /**
- * Where a Namida menu goes: under [anchor] (over it, when there is no room under), its middle on
+ * Where a the app menu goes: under [anchor] (over it, when there is no room under), its middle on
  * it and 10 in from the window's edges, with the arrow pointing at it.
  */
 function nmlPlace(m, anchor) {
@@ -6970,7 +6970,7 @@ function albumMatches() {
 }
 
 /**
- * Albums as Namida's cards: on the card colour, rounded 12, the cover with the year frosted into
+ * Albums as the cards: on the card colour, rounded 12, the cover with the year frosted into
  * its corner and a play button in the other (bars while it plays); the name, who it is by, and
  * how many songs and how long, sized to the card.
  */
@@ -7022,7 +7022,7 @@ function nmlAlbumSongs(a) {
   return q ? list.filter(function (t) { return matchesSearch(t, q); }) : list;
 }
 
-/** Namida's button: a pill of its lit colour, the icon and (not always) a word. */
+/** The button: a pill of its lit colour, the icon and (not always) a word. */
 function nmlButton(text, icon, title, onClick) {
   var b = document.createElement("button");
   b.type = "button";
@@ -7036,7 +7036,7 @@ function nmlButton(text, icon, title, onClick) {
 }
 
 /**
- * An album's page, as Namida's: the cover in its frame with the name, who it is by and the year,
+ * An album's page: the cover in its frame with the name, who it is by and the year,
  * shuffle and Play Last; its bar of how many songs and how long (the order, and its search),
  * sticking under the app bar; then its songs, each cover marked with its number, split by disc.
  */
@@ -7102,7 +7102,7 @@ function nmlRedrawAlbum() {
   window.scrollTo(0, y);
 }
 
-/** Namida's header over one disc: the disc on a tab, and how many songs and how long on the right. */
+/** The header over one disc: the disc on a tab, and how many songs and how long on the right. */
 function nmlDisc(disc, tracks) {
   var d = document.createElement("div");
   d.className = "nml-disc";
@@ -7133,7 +7133,7 @@ function nmlGhost() {
 }
 
 /**
- * Namida's push: the album's page comes in from the right over the page it was opened from,
+ * The push: the album's page comes in from the right over the page it was opened from,
  * which draws a third of the way aside; back, the same in reverse. The cover flies between the
  * card and the page's frame, as the phone's does.
  */
@@ -7234,7 +7234,7 @@ function closeAlbum() {
   nmlPush(ghost, false);
 }
 
-/** Tracks, Albums or Liked from Namida's bar: the page slides in from the side it is on, each kept where it was left. */
+/** Tracks, Albums or Liked from the bar: the page slides in from the side it is on, each kept where it was left. */
 function nmlGo(v) {
   nmlPopClose(true);
   if (v === music.view && music.album === null) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
@@ -7303,7 +7303,7 @@ function nmlLead() {
   if (count) count.textContent = ready ? nmlCount(music.tracks.length, "song") + " on the phone" : "";
 }
 
-/** Opens the search (Namida's box grows out of its button) or closes it, and what it had typed goes. */
+/** Opens the search (the box grows out of its button) or closes it, and what it had typed goes. */
 function nmlFind(on) {
   var inAlbum = music.album !== null, input = $("music-search");
   if (inAlbum) nml.afinding = on; else nml.searching = on;
@@ -7412,7 +7412,7 @@ function setupMusic() {
   nxFill($("nml"));
 }
 
-/** Tracks, Albums or Liked lit in Namida's bar as the view is; the app bar's count to match. */
+/** Tracks, Albums or Liked lit in the bar as the view is; the app bar's count to match. */
 function setViewButtons() {
   var seg = $("music-view");
   seg.dataset.on = music.view;
@@ -7767,7 +7767,7 @@ function setPlayerTint(c) {
   $("player").style.setProperty("--pl-tint", c);
   $("np").style.setProperty("--pl-tint", c);
   np.tintRgb = npRgb(c, np.tintRgb);
-  npNamidaColours();
+  npCoverColours();
 }
 
 /**
@@ -8245,7 +8245,7 @@ function playNext(auto) {
   if (auto) { setPlayIcon(false); }
 }
 
-// ---- Namida's repeat modes, in its menu's order: stop after the last song; this song over and
+// ---- the repeat modes, in its menu's order: stop after the last song; this song over and
 // over; this song a number more times, then on; the whole queue; the whole queue, shuffled anew
 // each time round (the first song stays, as it is the one already shown next).
 
@@ -8287,7 +8287,7 @@ function setRepeat(m) {
 }
 
 /**
- * Namida's repeat menu, Namida's popup by the button: the five modes,
+ * The repeat menu, the popup by the button: the five modes,
  * the one on lit, and the count for "more times" set with its - and + without leaving it.
  */
 function npRepeatMenu(btn) {
@@ -8529,7 +8529,7 @@ function setupPlayer() {
 
 // ------------------------------------------------------------------ the player, full screen
 //
-// After Namida's player (github.com/namidaco/namida), as the phone's own is (NowPlaying.kt):
+// The player, as the phone's own is (NowPlaying.kt):
 // written anew from how it moves; none of its code is used.
 //
 // One number, np.p, says where the player is: 0 is the bar along the bottom, 1 the player the
@@ -8577,7 +8577,7 @@ function npBezier(x1, y1, x2, y2) {
   };
 }
 /** Quick to leave, slow to arrive; into the bar with a little bounce; to the queue softly; between songs. */
-// Namida's curves and times (as the phone's, NowPlaying.kt): up or down over 300 ms, into full
+// The curves and times (as the phone's, NowPlaying.kt): up or down over 300 ms, into full
 // screen on Flutter's fastEaseInToSlowEaseOut (two cubics meeting at 0.198, 0.541), into the bar
 // with a small bounce, into the queue with a softer one; sideways over 600 ms.
 var NP_FULL_IN = npBezier(0.056 / 0.198, 0.024 / 0.541, 0.108 / 0.198, 0.3085 / 0.541);
@@ -8820,7 +8820,7 @@ function npRender() {
     el.style.width = f.art + "px"; el.style.height = f.art + "px";
     el.style.borderRadius = (radius * f.art / Math.max(1, size)).toFixed(2) + "px";
     npPlace(el, aX - (size - aS) / 2 - s * spacing + slot * spacing, aY - (size - aS) / 2, size / f.art, el.dataset.has ? alphaOf(slot) : 0);
-    // Under the lyrics, the cover blurred (in its sharp corners) and veiled, as Namida's.
+    // Under the lyrics, the cover blurred (in its sharp corners) and veiled.
     if (slot === 0) {
       // Beside the lyrics on a wide window, the cover stays clear.
       var veil = g.fW ? 0 : npl.vis * t.bcp, img = el.querySelector("img");
@@ -8941,7 +8941,7 @@ function npDrawWave() {
   var ff = np.f || np.g.f, wv = $("np-wave"), c = $("np-wave-c"), w = ff.waveW, h = ff.waveH;
   if (wv.style.visibility === "hidden") return;
   var x = npCanvas(c, w, h), t = npTrack(), env = t ? np.env[t.id] : null;
-  // Namida's waveform, as a voice recorder draws one: many fine bars close together, growing in
+  // The waveform, as a voice recorder draws one: many fine bars close together, growing in
   // as the song's loudness arrives; what has played in the text colour, the rest faint. While the
   // song plays the last few bars played move with the music like a level meter, the bars behind
   // them its history, and what is to come stays in view, faint.
@@ -9286,7 +9286,7 @@ function npText() {
   heart.setAttribute("aria-label", heart.title);
 }
 
-/** What a file is, as Namida's chip has it: FLAC • 1411 kb/s • 44.1 kHz (channels only when not stereo). */
+/** What a file is, as the chip has it: FLAC • 1411 kb/s • 44.1 kHz (channels only when not stereo). */
 function npFileDetails(info) {
   var out = [];
   if (info.format) out.push(info.format);
@@ -9314,7 +9314,7 @@ function mxFormat(t, info, rate) {
   return out.filter(Boolean).join(" · ");
 }
 
-/** Namida's badge after the details: 24-bit Hi-Res Lossless. */
+/** The badge after the details: 24-bit Hi-Res Lossless. */
 function npBitsBadge(info) {
   if (!(info.bits > 0)) return "";
   var lossless = ["FLAC", "ALAC", "WAV", "APE", "DSD", "AIFF", "WV"].indexOf(String(info.format).toUpperCase()) >= 0;
@@ -9405,7 +9405,7 @@ function npApplySpeed() {
 }
 
 function npSetSpeed(v) {
-  // The slider runs from 0 to 2, as Namida's; the sound stops short of 0.
+  // The slider runs from 0 to 2; the sound stops short of 0.
   np.speed = Math.max(0.25, Math.min(2, Math.round(v * 100) / 100));
   try { localStorage.setItem("blazeit.speed", String(np.speed)); } catch (e) {}
   npApplySpeed();
@@ -9423,7 +9423,7 @@ function npSoundPaint() {
     input.parentNode.style.setProperty("--f", f.toFixed(4));
   }
   at(sp, np.speed / 2); at(vo, v / 100);
-  // Namida's figures: speed as 1.00x, volume as a percentage (100.0%); the pills as whole percentages.
+  // The figures: speed as 1.00x, volume as a percentage (100.0%); the pills as whole percentages.
   $("np-speed-v").textContent = np.speed.toFixed(2) + "x";
   $("np-vol-v").textContent = v.toFixed(1) + "%";
   sp.parentNode.querySelector(".np-bubble").textContent = Math.round(np.speed * 100) + "%";
@@ -9745,7 +9745,7 @@ function npTrackChanged(t) {
 }
 
 /**
- * Iconsax (github.com/lusaxweb/iconsax, MIT licence), in its Broken style: the icons Namida draws
+ * Iconsax (github.com/lusaxweb/iconsax, MIT licence), in its Broken style: the icons the app draws
  * with, the same set the phone's player uses. Path data from the iconsax-react package.
  */
 var NX = {
@@ -9804,12 +9804,12 @@ function nxFill(root) {
   Array.prototype.forEach.call((root || document).querySelectorAll("[data-nx]"), function (el) { el.innerHTML = nx(el.dataset.nx); });
 }
 
-/** Namida's play and pause, on the disc. */
+/** The play and pause, on the disc. */
 var NP_PLAY_ICON = nx("play");
 var NP_PAUSE_ICON = nx("pause");
 
-// ---- Namida's colours, worked out from the cover as Namida works out its theme (and as the
-// phone's player does, NamidaStyle.kt): the colour at 40% lightness for what is lit, a card grey
+// ---- the colours, worked out from the cover as the app works out its theme (and as the
+// phone's player does, MusicStyle.kt): the colour at 40% lightness for what is lit, a card grey
 // tinted by it, the Material roles for the chips, and its text colours.
 
 function npHsl(rgb) {
@@ -9830,16 +9830,16 @@ function npIsDark() {
   var bg = npRgb(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#000", [0, 0, 0]);
   return (bg[0] * 0.299 + bg[1] * 0.587 + bg[2] * 0.114) < 128;
 }
-function npNamidaColours() {
+function npCoverColours() {
   // For the whole page: the full player, the mini player and Music all take them.
   var el = document.documentElement;
-  var dark = npIsDark(), hsl = npHsl(np.tintRgb || NAMIDA_DEFAULT_RGB), h = hsl[0], s = Math.min(1, hsl[1]);
+  var dark = npIsDark(), hsl = npHsl(np.tintRgb || COVER_DEFAULT_RGB), h = hsl[0], s = Math.min(1, hsl[1]);
   function tone(k, l) { return npRgbOf(h, Math.min(1, s * k), l); }
   var base = npRgbOf(h, s, 0.4), mainA = dark ? 200 / 255 : 120 / 255, white = [255, 255, 255];
   var ground = dark ? [35, 35, 35] : white;
   var onSurface = dark ? tone(0.1, 0.9) : tone(0.1, 0.1), primary = dark ? tone(1, 0.78) : tone(1, 0.36), secondary = dark ? tone(0.35, 0.76) : tone(0.35, 0.4);
   var bg = dark ? tone(0.18, 0.065) : npOver(base, 60 / 255, white);
-  // The main colour, see-through, laid over the text colour (as Namida's wash is): its colour and alpha.
+  // The main colour, see-through, laid over the text colour (as the wash is): its colour and alpha.
   function washOf(a) { var al = a + mainA * (1 - a); return npOver(onSurface, a / al, base); }
   function css(rgb, a) { return a == null || a >= 1 ? "rgb(" + rgb.join(",") + ")" : "rgba(" + rgb.join(",") + "," + a.toFixed(3) + ")"; }
   var set = function (k, v) { el.style.setProperty(k, v); };
@@ -9855,7 +9855,7 @@ function npNamidaColours() {
   set("--nm-primary-85", css(primary, 0.85));
   set("--nm-secondary-20", css(secondary, 0.2));
   set("--nm-secondary", css(secondary));
-  // Namida's popup menus: shaded corner to corner from the page's colour over the main colour,
+  // The popup menus: shaded corner to corner from the page's colour over the main colour,
   // a hairline and an arrow in the main colour, their icons the main colour over the text colour.
   var ground2 = npOver(bg, 0.5, dark ? [0, 0, 0] : white);
   function overMain(a) { var al = a + mainA * (1 - a); return npOver(ground2, a / al, base); }
@@ -9879,7 +9879,7 @@ function npNamidaColours() {
   set("--nm-mini-track", css(base, 0.3));
   set("--nm-mini-fill", css(npOver(onSurface, 0.3, base)));
   set("--nm-shadow", dark ? "rgba(10,10,10,.5)" : "rgba(100,100,100,.35)");
-  // Music's app bar, a shade lighter than the page; Namida's bar along the foot and the pill on it.
+  // Music's app bar, a shade lighter than the page; the bar along the foot and the pill on it.
   set("--nm-on-surface", css(onSurface));
   set("--nm-appbar", css(dark ? tone(0.18, 0.1) : npOver(base, 25 / 255, white)));
   set("--nm-bar", css(dark ? tone(0.18, 0.115) : tone(0.3, 0.93)));
@@ -9914,7 +9914,7 @@ function npShow() {
   np.txtRgb = npRgb(getComputedStyle(document.body).color, np.txtRgb);
   np.tintRgb = npRgb(getComputedStyle(pl).getPropertyValue("--pl-tint").trim() || "#48484F", np.tintRgb);
   $("np").style.setProperty("--pl-tint", getComputedStyle(pl).getPropertyValue("--pl-tint").trim() || "#48484F");
-  npNamidaColours();
+  npCoverColours();
   npFill();
   npText();
   npPlayIcon(isPlaying());
@@ -10082,7 +10082,7 @@ function npQueueRender() {
   host.dataset.key = key;
   host.innerHTML = "";
   var frag = document.createDocumentFragment();
-  // Namida's track tile: the cover, three lines (title, artist, album and year), the length over
+  // The track tile: the cover, three lines (title, artist, album and year), the length over
   // a heart, the handle to move it, and "more" to take it off.
   player.order.forEach(function (qi, i) {
     var t = player.queue[qi];
@@ -10133,10 +10133,10 @@ function npQueueRender() {
   npQueueInfo();
 }
 
-/** Namida's tile height: 82, and 4 under it. */
+/** The tile height: 82, and 4 under it. */
 var NP_ROW_H = 86;
 
-/** The list with the song playing at its top, as Namida opens its queue. */
+/** The list with the song playing at its top, as the app opens its queue. */
 function npQueueToCurrent(smooth) {
   var host = $("np-qlist"), y = Math.max(0, player.pos * NP_ROW_H);
   if (smooth && host.scrollTo) host.scrollTo({ top: y, behavior: "smooth" }); else host.scrollTop = y;
@@ -10408,7 +10408,7 @@ function setupFullPlayer() {
   $("np").addEventListener("pointerdown", function (e) { if (!e.target.closest(".np-qmenu, .np-qx")) npMenusClose(); });
   if (window.matchMedia) {
     var scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    var recolour = function () { npNamidaColours(); if (np.shown) npRender(); };
+    var recolour = function () { npCoverColours(); if (np.shown) npRender(); };
     if (scheme.addEventListener) scheme.addEventListener("change", recolour); else if (scheme.addListener) scheme.addListener(recolour);
   }
   nxFill(document);

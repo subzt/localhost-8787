@@ -20,7 +20,7 @@ async function check(blocked){
  const audio=new Audio(),track={id:42,title:'Test song',durationMs:240000};let resolvePlan,acks=0,now=100000;
  audio.blockNext=blocked;
  const plan=new Promise(resolve=>resolvePlan=resolve),timers=[];
- const ctx=vm.createContext({console,Date:{now:()=>now},NAMIDA_GLYPHS:{},music:{loaded:true,tracks:[track],view:'songs'},player:{blobs:{},queue:[],pos:0},
+ const ctx=vm.createContext({console,Date:{now:()=>now},music:{loaded:true,tracks:[track],view:'songs'},player:{blobs:{},queue:[],pos:0},
    $:()=>audio,currentTrack:()=>ctx.player.queue[ctx.player.pos],buildOrder:()=>{},vizEnsure:()=>{},slowLink:()=>true,planFor:()=>plan,
    streamUrl:id=>'new-song/'+id,playRefused:e=>{if(!['NotAllowedError','AbortError'].includes(e.name))throw e},showPlayer:()=>{},markPlaying:()=>{},prefetchAhead:()=>{},warmNext:()=>{},
    setShuffle:()=>{},setTimeout:(fn,ms)=>timers.push({fn,ms}),clearTimeout:()=>{},nmlToast:()=>{},

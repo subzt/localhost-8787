@@ -46,23 +46,23 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The music screens' look, in Namida's terms: its colours worked out from the song's colour
- * the way Namida works out its theme (the colour at 40% lightness for what is lit, a dark
+ * The music screens' look, in the terms: its colours worked out from the song's colour
+ * The way the app works out its theme (the colour at 40% lightness for what is lit, a dark
  * card grey tinted by it, the Material roles for the chips and the bar), and its three text
- * styles in Lexend Deca. Written for this app from Namida's published values; none of its
+ * styles in Lexend Deca. Written for this app from the published values; none of its
  * code is used.
  */
 @Immutable
-data class NamidaColors(
+data class MusicColors(
     val dark: Boolean,
     /** The song's colour as it came from the cover. */
     val tint: Color,
-    /** The song's colour as Namida lights things with it: its hue at 40% lightness, a little see-through. */
+    /** The song's colour as the app lights things with it: its hue at 40% lightness, a little see-through. */
     val main: Color,
     val bg: Color,
     /** The app bar, over the status bar too: lighter than the page, so a line runs along its foot. */
     val appBar: Color,
-    /** Tiles and cards (Namida's card theme), and its plainer card colour. */
+    /** Tiles and cards (the card theme), and its plainer card colour. */
     val card: Color,
     val cardColor: Color,
     val bar: Color,
@@ -80,10 +80,10 @@ data class NamidaColors(
     val small: Color,
 )
 
-/** Namida's colour while nothing is playing. */
-val NamidaDefaultColour = Color(0xFF9C99C1)
+/** The colour while nothing is playing. */
+val MusicDefaultColour = Color(0xFF9C99C1)
 
-fun namidaColors(tint: Color, dark: Boolean): NamidaColors {
+fun coverColors(tint: Color, dark: Boolean): MusicColors {
     val (h, s0, _) = hsl(tint)
     val s = s0.coerceIn(0f, 1f)
     val base = Color.hsl(h, s, 0.4f)
@@ -92,7 +92,7 @@ fun namidaColors(tint: Color, dark: Boolean): NamidaColors {
     val cardGround = if (dark) Color(0xFF232323) else Color.White
     val primary = if (dark) tone(1f, 0.78f) else tone(1f, 0.36f)
     val secondaryContainer = if (dark) tone(0.35f, 0.26f) else tone(0.45f, 0.88f)
-    return NamidaColors(
+    return MusicColors(
         dark = dark,
         tint = tint,
         main = main,
@@ -122,11 +122,11 @@ fun namidaColors(tint: Color, dark: Boolean): NamidaColors {
  * is playing (the type colour itself when the app's colour is Automatic). The player keeps the
  * cover's colour, but only as a glow behind the cover.
  */
-fun cleanColors(dark: Boolean, accent: Color): NamidaColors {
+fun cleanColors(dark: Boolean, accent: Color): MusicColors {
     val ink = if (dark) Color.White else Color.Black
     val bg = if (dark) Color.Black else Color.White
     val surface = if (dark) Color(0xFF1A1A1C) else Color(0xFFF2F2F7)
-    return NamidaColors(
+    return MusicColors(
         dark = dark, tint = accent, main = accent, bg = bg, appBar = bg,
         card = Color.Transparent, cardColor = surface, bar = bg, indicator = ink.copy(alpha = 0.12f),
         primary = accent, secondary = ink.copy(alpha = 0.6f), secondaryContainer = ink.copy(alpha = 0.1f), onSecondaryContainer = ink,
@@ -137,7 +137,7 @@ fun cleanColors(dark: Boolean, accent: Color): NamidaColors {
 
 /** The clean colours for the app's theme and colour as they are now (Automatic lights in the type colour). */
 @Composable
-fun rememberCleanColors(): NamidaColors {
+fun rememberCleanColors(): MusicColors {
     val base = LocalPalette.current
     val chosen = base.accent != TheatreDark.accent && base.accent != TheatreLight.accent
     val accent = if (chosen) base.accent else if (base.dark) Color.White else Color.Black
@@ -148,7 +148,7 @@ fun rememberCleanColors(): NamidaColors {
 val MusicType: androidx.compose.ui.text.font.FontFamily = LexendDeca
 
 /** A tonal surface family that preserves an artwork's hue instead of washing it into gray. */
-internal fun musicArtworkPalette(tint: Color, dark: Boolean): NamidaColors {
+internal fun musicArtworkPalette(tint: Color, dark: Boolean): MusicColors {
     val (h, sourceSaturation, _) = hsl(tint)
     val s = sourceSaturation.coerceIn(0f, 0.72f)
     fun tone(chroma: Float, lightness: Float) = Color.hsl(h, s * chroma, lightness)
@@ -160,7 +160,7 @@ internal fun musicArtworkPalette(tint: Color, dark: Boolean): NamidaColors {
         if (contrast < 4.5f) accent = lerp(accent, if (dark) Color.White else Color.Black, 0.12f)
     }
     val tonal = tone(0.65f, if (dark) 0.235f else 0.86f)
-    return namidaColors(tint, dark).copy(
+    return coverColors(tint, dark).copy(
         main = accent, primary = accent, bg = canvas, appBar = canvas, bar = canvas,
         cardColor = tone(0.3f, if (dark) 0.15f else 0.98f), dialog = tone(0.3f, if (dark) 0.15f else 0.98f),
         secondaryContainer = tonal, onSecondaryContainer = ink, indicator = tonal,
@@ -171,7 +171,7 @@ internal fun musicArtworkPalette(tint: Color, dark: Boolean): NamidaColors {
 
 /** Artwork supplies both action colors and, within Music, the surrounding tonal surfaces. */
 @Composable
-internal fun rememberArtworkColors(albumId: String, tintedSurface: Boolean = false): NamidaColors {
+internal fun rememberArtworkColors(albumId: String, tintedSurface: Boolean = false): MusicColors {
     val base = rememberCleanColors()
     val cover = rememberCover(albumId)
     val tint = if (cover != null) Covers.tint(albumId) else null
@@ -193,34 +193,34 @@ internal object MusicShape {
     val Panel = RoundedCornerShape(10.dp)
 }
 
-val LocalNamida = staticCompositionLocalOf { namidaColors(NamidaDefaultColour, dark = true) }
+val LocalMusic = staticCompositionLocalOf { coverColors(MusicDefaultColour, dark = true) }
 
 /**
- * Namida draws all its text at nine tenths of its styles' sizes (its font scale setting, 0.9 out
+ * The app draws all its text at nine tenths of its styles' sizes (its font scale setting, 0.9 out
  * of the box), so every size on the music screens goes through this.
  */
-const val NamidaFontScale = 0.9f
+const val MusicFontScale = 0.9f
 
-/** A text size on the music screens: Namida's own, at its font scale. */
-val Number.nsp: androidx.compose.ui.unit.TextUnit get() = (toFloat() * NamidaFontScale).sp
+/** A text size on the music screens, at its font scale. */
+val Number.nsp: androidx.compose.ui.unit.TextUnit get() = (toFloat() * MusicFontScale).sp
 
 /**
- * A song's tile, as Namida lays one out on a phone (measured against it side by side): 75 high
+ * A song's tile, as the app lays one out on a phone (measured against it side by side): 75 high
  * with 4 under it, its cover 63.
  */
-val NamidaTileHeight = 75.dp
-val NamidaTileGap = 4.dp
-val NamidaThumb = 63.dp
+val MusicTileHeight = 75.dp
+val MusicTileGap = 4.dp
+val MusicThumb = 63.dp
 
-/** Shorthand for the music screens: Namida's colours and its three text styles. */
+/** Shorthand for the music screens: the colours and its three text styles. */
 object Nm {
-    val c: NamidaColors @Composable @ReadOnlyComposable get() = LocalNamida.current
-    /** Namida's displayLarge: 17, bold. */
-    val large: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Bold, fontSize = 17.nsp, color = LocalNamida.current.large)
+    val c: MusicColors @Composable @ReadOnlyComposable get() = LocalMusic.current
+    /** The displayLarge: 17, bold. */
+    val large: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Bold, fontSize = 17.nsp, color = LocalMusic.current.large)
     /** Standard labels use medium weight; headings and current tracks carry the stronger emphasis. */
-    val medium: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Medium, fontSize = 15.nsp, color = LocalNamida.current.medium)
-    /** Namida's displaySmall: 13, regular. */
-    val small: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Normal, fontSize = 13.nsp, color = LocalNamida.current.small)
+    val medium: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Medium, fontSize = 15.nsp, color = LocalMusic.current.medium)
+    /** The displaySmall: 13, regular. */
+    val small: TextStyle @Composable @ReadOnlyComposable get() = TextStyle(fontFamily = MusicType, fontWeight = FontWeight.Normal, fontSize = 13.nsp, color = LocalMusic.current.small)
 }
 
 /** Hue (0 to 360), saturation and lightness (0 to 1) of a colour. */
@@ -240,12 +240,12 @@ private fun hsl(c: Color): Triple<Float, Float, Float> {
 }
 
 /**
- * Namida's button: a faint wash of the colour with a hairline edge in it, the icon and the
+ * The button: a faint wash of the colour with a hairline edge in it, the icon and the
  * words in its icon colour (the colour, part see-through, over the text colour), a capsule at
  * least 36 high; words alone get a quarter more room around them.
  */
 @Composable
-internal fun NamidaButton(text: String?, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MusicButton(text: String?, icon: ImageVector?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val nc = Nm.c
     val fg = nc.primary.copy(alpha = 120 / 255f).compositeOver(nc.onSurface).copy(alpha = 0.85f)
     val shape = MusicShape.Control
@@ -267,7 +267,7 @@ internal fun NamidaButton(text: String?, icon: ImageVector?, modifier: Modifier 
 }
 
 /**
- * When a page's items came on screen, for Namida's entrance: the items there at the start slide
+ * When a page's items came on screen, for the entrance: the items there at the start slide
  * up 25 and fade in, one after another 50 ms apart, over 400 ms; those scrolled to later just show.
  */
 @Stable
@@ -278,7 +278,7 @@ class Entrance {
     fun restart() { startedAt = android.os.SystemClock.uptimeMillis() }
 }
 
-/** Namida's entrance for the item [order] places down from the top of a page that has just appeared. */
+/** The entrance for the item [order] places down from the top of a page that has just appeared. */
 @Composable
 fun Modifier.entrance(entrance: Entrance, order: Int, duration: Int = 400, step: Int = 50): Modifier {
     val start = entrance.startedAt
@@ -300,13 +300,13 @@ fun Modifier.entrance(entrance: Entrance, order: Int, duration: Int = 400, step:
 }
 
 /**
- * Whether a layer can be blurred (Android 12 and later). Namida's frosted chips fall back to a
- * nearly solid card colour without it, as Namida's own do with its blur switched off.
+ * Whether a layer can be blurred (Android 12 and later). The frosted chips fall back to a
+ * nearly solid card colour without it, as with its blur switched off.
  */
 internal var frostBlur: Boolean = runCatching { android.os.Build.VERSION.SDK_INT >= 31 }.getOrDefault(false)
 
 /**
- * Namida's frosted chip (its NamidaBlurryContainer), set in a corner of a cover: the cover under
+ * The frosted chip (its MusicBlurryContainer), set in a corner of a cover: the cover under
  * it seen blurred (sigma 5), the card colour thinly over that (60 in dark, 140 in light, of 255),
  * flush in the corner with only its inner corner rounded ([shape]), so it seems part of the
  * cover. [albumId] and [album] are the cover it sits on, which is [coverSize] square and fills

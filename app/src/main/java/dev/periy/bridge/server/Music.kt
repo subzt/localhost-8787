@@ -354,13 +354,13 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
 
     fun uri(id: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
 
-    /** Namida indexes physical file paths, while the browser identifies MediaStore rows. */
+    /** The app indexes physical file paths, while the browser identifies MediaStore rows. */
     @Suppress("DEPRECATION")
     fun path(id: Long): String? = resolver.query(uri(id), arrayOf(MediaStore.Audio.Media.DATA), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
     }
 
-    /** One query joins the browser IDs to Namida's physical-path catalogue. */
+    /** One query joins the browser IDs to the physical-path catalogue. */
     @Suppress("DEPRECATION")
     fun pathCatalog(): Map<String, String> {
         if (!granted()) return emptyMap()

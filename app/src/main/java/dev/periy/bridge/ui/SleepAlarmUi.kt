@@ -71,7 +71,7 @@ object AlarmsUi {
 
 /**
  * The sleep timer's button on Now Playing: a clock, lit with the minutes left while it runs. A tap
- * opens Namida's menu: so many minutes, the end of this song, off, and the alarms.
+ * opens the menu: so many minutes, the end of this song, off, and the alarms.
  */
 @Composable
 internal fun SleepButton() {
@@ -96,18 +96,18 @@ internal fun SleepButton() {
                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-4).dp, y = (-4).dp),
             )
         }
-        if (open) NamidaMenu(onDismiss = { open = false }) { close ->
+        if (open) MusicMenu(onDismiss = { open = false }) { close ->
             if (st.on) {
-                NamidaMenuItem(Iconsax.Timer, if (st.endOfSong) "Stops when this song ends" else "Stops in " + sleepLeft(left), selected = true, onClick = {})
-                if (!st.endOfSong) NamidaMenuItem(Iconsax.Add, "15 minutes more", onClick = { close(); sleep.start(((left + 59_999) / 60_000).toInt() + 15) })
-                NamidaMenuItem(Iconsax.Clear, "Turn off", onClick = { close(); sleep.cancel() })
+                MusicMenuItem(Iconsax.Timer, if (st.endOfSong) "Stops when this song ends" else "Stops in " + sleepLeft(left), selected = true, onClick = {})
+                if (!st.endOfSong) MusicMenuItem(Iconsax.Add, "15 minutes more", onClick = { close(); sleep.start(((left + 59_999) / 60_000).toInt() + 15) })
+                MusicMenuItem(Iconsax.Clear, "Turn off", onClick = { close(); sleep.cancel() })
             } else {
                 listOf(15, 30, 45, 60, 90).forEach { m ->
-                    NamidaMenuItem(Iconsax.Timer, if (m < 60) "$m minutes" else if (m == 60) "1 hour" else "1½ hours", onClick = { close(); sleep.start(m) })
+                    MusicMenuItem(Iconsax.Timer, if (m < 60) "$m minutes" else if (m == 60) "1 hour" else "1½ hours", onClick = { close(); sleep.start(m) })
                 }
-                NamidaMenuItem(Iconsax.Music, "End of this song", onClick = { close(); sleep.endOfSong() })
+                MusicMenuItem(Iconsax.Music, "End of this song", onClick = { close(); sleep.endOfSong() })
             }
-            NamidaMenuItem(Iconsax.Clock, "Alarms", subtitle = nextAlarmLine(ctx), onClick = { close(); AlarmsUi.open = true })
+            MusicMenuItem(Iconsax.Clock, "Alarms", subtitle = nextAlarmLine(ctx), onClick = { close(); AlarmsUi.open = true })
         }
     }
 }
@@ -387,9 +387,9 @@ internal fun HandoffButton() {
             }.semantics { contentDescription = "Continue on the laptop" },
             contentAlignment = Alignment.Center,
         ) { Icon(BlazeIcons.Laptop, null, tint = nc.onSecondaryContainer, modifier = Modifier.size(21.dp)) }
-        if (open) NamidaMenu(onDismiss = { open = false }) { close ->
+        if (open) MusicMenu(onDismiss = { open = false }) { close ->
             dev.periy.bridge.server.Control.laptops().forEach { (id, name) ->
-                NamidaMenuItem(BlazeIcons.Laptop, "Continue on $name", onClick = { close(); send(id) })
+                MusicMenuItem(BlazeIcons.Laptop, "Continue on $name", onClick = { close(); send(id) })
             }
         }
     }

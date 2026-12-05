@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The songs with a heart, as Namida's player keeps them: tapped on the phone's player or the
+ * The songs with a heart: tapped on the phone's player or the
  * page's, kept on the phone, and the same everywhere (the pages hear of a change at once).
  */
 class Favourites(ctx: Context) {
