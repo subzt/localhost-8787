@@ -718,6 +718,7 @@ class Calls(
      * not available the call goes on without it, with the audio mode set here.
      */
     private val callsManager: CallsManager? by lazy {
+        if (android.os.Build.VERSION.SDK_INT < 26) return@lazy null
         runCatching { CallsManager(app).also { it.registerAppWithTelecom(CallsManager.CAPABILITY_BASELINE or CallsManager.CAPABILITY_SUPPORTS_VIDEO_CALLING) } }
             .onFailure { Log.w(TAG, "Telecom unavailable", it) }.getOrNull()
     }

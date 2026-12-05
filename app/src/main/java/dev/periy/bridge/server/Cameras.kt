@@ -1,5 +1,7 @@
 package dev.periy.bridge.server
 
+import dev.periy.bridge.util.*
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -262,11 +264,11 @@ class Cameras(
         wakeAt = now
         change { it.copy(waking = true) }
         val nm = app.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel(WAKE_CHANNEL, "Camera turning on", NotificationManager.IMPORTANCE_HIGH).apply {
+        nm.putChannel(WAKE_CHANNEL, "Camera turning on", NotificationManager.IMPORTANCE_HIGH) {
             description = "Turning camera mode on when another of your devices asks."
             setSound(null, null)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-        })
+        }
         val pi = PendingIntent.getActivity(app, 8501, Intent(app, dev.periy.bridge.ui.CamWakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(app, WAKE_CHANNEL)

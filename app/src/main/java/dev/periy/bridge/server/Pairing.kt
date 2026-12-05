@@ -1,5 +1,7 @@
 package dev.periy.bridge.server
 
+import dev.periy.bridge.util.*
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -351,15 +353,11 @@ class PairingManager(ctx: Context, private val registry: DeviceRegistry) {
 
     private fun notifyRequest(req: PairRequest) {
         val nm = app.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                "Connection requests",
-                // HIGH, so it appears on top of whatever you are doing -- you are usually
-                // standing at the computer waiting for it.
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = "A computer asking to connect to this phone." }
-        )
+        // HIGH, so it appears on top of whatever you are doing -- you are usually
+        // standing at the computer waiting for it.
+        nm.putChannel(CHANNEL_ID, "Connection requests", NotificationManager.IMPORTANCE_HIGH) {
+            description = "A computer asking to connect to this phone."
+        }
 
         fun action(act: String, code: Int) = PendingIntent.getService(
             app, code,

@@ -1,5 +1,7 @@
 package dev.periy.bridge.ui
 
+import dev.periy.bridge.util.*
+
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.media.MediaCodec
@@ -286,7 +288,7 @@ class SecondScreenActivity : Activity(), SurfaceHolder.Callback {
                     val s = runCatching { ss.accept() }.getOrNull() ?: break
                     s.tcpNoDelay = true
                     socket = s
-                    val done = java.util.concurrent.CompletableFuture<Unit>()
+                    val done = dev.periy.bridge.util.Done()
                     DisplayFeed.feeds.put(DisplayFeed.Feed(s.getInputStream(), done))
                     Thread({ runCatching { done.get() }; runCatching { s.close() } }, "second-screen-old").apply { isDaemon = true; start() }
                 }
@@ -611,7 +613,10 @@ class SecondScreenActivity : Activity(), SurfaceHolder.Callback {
     private fun framePoint(e: MotionEvent, i: Int): Pair<Float, Float> {
         val loc = IntArray(2)
         (surface.parent as View).getLocationOnScreen(loc)
-        return (e.getRawX(i) - loc[0] - surface.left) to (e.getRawY(i) - loc[1] - surface.top)
+        // Android 10 gives each finger's screen point; before it, the first finger's offset is shared.
+        val rx = if (android.os.Build.VERSION.SDK_INT >= 29) e.getRawX(i) else e.getX(i) + (e.rawX - e.x)
+        val ry = if (android.os.Build.VERSION.SDK_INT >= 29) e.getRawY(i) else e.getY(i) + (e.rawY - e.y)
+        return (rx - loc[0] - surface.left) to (ry - loc[1] - surface.top)
     }
 
     private fun mid(e: MotionEvent): Pair<Float, Float> {

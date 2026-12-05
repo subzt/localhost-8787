@@ -1,5 +1,7 @@
 package dev.periy.bridge.ui
 
+import dev.periy.bridge.util.*
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PendingIntent
@@ -118,7 +120,7 @@ class CamerasActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setShowWhenLocked(true)
+        showOverLockScreen(turnScreenOn = false)
         focus = intent.getStringExtra("camera")
         fromApp = intent.getBooleanExtra("fromApp", false)
         // Opened from the app's Devices: back at the top returns there. This screen is its own task (so the lock
@@ -144,12 +146,13 @@ class CamerasActivity : ComponentActivity() {
 }
 
 /** Quick Settings: the cameras, from anywhere, the lock screen too. */
+@androidx.annotation.RequiresApi(24)
 class CamTileService : TileService() {
     override fun onStartListening() {
         qsTile?.apply {
             state = if (container.cameras.state.value.on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
             label = "Cameras"
-            subtitle = if (container.cameras.state.value.on) "This phone is one" else "Watch your phones"
+            if (android.os.Build.VERSION.SDK_INT >= 29) subtitle = if (container.cameras.state.value.on) "This phone is one" else "Watch your phones"
             updateTile()
         }
     }

@@ -1,5 +1,7 @@
 package dev.periy.bridge.service
 
+import dev.periy.bridge.util.*
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -46,10 +48,10 @@ class CallService : Service() {
             // requires of a service started that way, then gone.
             runCatching {
                 val n = NotificationCompat.Builder(this, ONGOING_CHANNEL).setSmallIcon(R.drawable.ic_notification).setContentTitle("Call ended").build()
-                if (Build.VERSION.SDK_INT >= 30) startForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(ONGOING_ID, n)
+                if (Build.VERSION.SDK_INT >= 30) startInForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(ONGOING_ID, n)
             }
             started = false
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            leaveForeground(true)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -61,20 +63,20 @@ class CallService : Service() {
             (if (s.sharing && Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0)
         runCatching {
             if (Build.VERSION.SDK_INT >= 30) {
-                startForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or camera)
+                startInForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL or camera)
             } else startForeground(ONGOING_ID, n)
         }.recoverCatching {
             // Started from a laptop's page with the app in the background, Android does not let the
             // microphone in (the laptop's is used then): as a call alone.
-            if (Build.VERSION.SDK_INT >= 30) startForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
+            if (Build.VERSION.SDK_INT >= 30) startInForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
         }.recoverCatching {
             // Without call standing the microphone alone still keeps it going.
-            if (Build.VERSION.SDK_INT >= 30) startForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            if (Build.VERSION.SDK_INT >= 30) startInForeground(ONGOING_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         }
         if (watch == null) watch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
             container.calls.state.first { it == null || it.phase == "ended" }
             started = false
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            leaveForeground(true)
             stopSelf()
         }
         return START_NOT_STICKY
@@ -115,13 +117,12 @@ class CallService : Service() {
                 started = true
                 startedCamera = s.camera
                 startedSharing = s.sharing
-                runCatching { app.startForegroundService(Intent(app, CallService::class.java)) }
+                runCatching { app.startServiceInForeground(Intent(app, CallService::class.java)) }
             } else runCatching { nm.notify(ONGOING_ID, ongoing(app, s)) }
         }
 
         private fun channels(nm: NotificationManager) {
-            if (nm.getNotificationChannel(RING_CHANNEL) == null) nm.createNotificationChannel(
-                NotificationChannel(RING_CHANNEL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
+            nm.ensureChannel(RING_CHANNEL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH) {
                     description = "A linked phone calling."
                     setSound(
                         RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
@@ -129,11 +130,8 @@ class CallService : Service() {
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
                     )
                     enableVibration(true)
-                },
-            )
-            if (nm.getNotificationChannel(ONGOING_CHANNEL) == null) nm.createNotificationChannel(
-                NotificationChannel(ONGOING_CHANNEL, "Calls", NotificationManager.IMPORTANCE_MIN).apply { description = "A call under way." },
-            )
+                }
+            nm.ensureChannel(ONGOING_CHANNEL, "Calls", NotificationManager.IMPORTANCE_MIN) { description = "A call under way." }
         }
 
         private fun person(name: String) = Person.Builder().setName(name).setImportant(true).build()

@@ -56,7 +56,7 @@ object LinkPake {
 
     private fun toGroup(label: String): BigInteger {
         val bytes = (0 until 5).map { sha512(label.toByteArray(), byteArrayOf(it.toByte())) }.reduce { a, b -> a + b }
-        return BigInteger(1, bytes).mod(P).modPow(BigInteger.TWO, P)
+        return BigInteger(1, bytes).mod(P).modPow(BigInteger.valueOf(2), P)
     }
 
     /** The code as a number in the group's exponents. */
@@ -75,7 +75,7 @@ object LinkPake {
         x.takeIf { it > BigInteger.ONE && it < P.subtract(BigInteger.ONE) && it.modPow(Q, P) == BigInteger.ONE }
     }.getOrNull()
 
-    private fun secretExp() = BigInteger(256, rng).add(BigInteger.TWO)
+    private fun secretExp() = BigInteger(256, rng).add(BigInteger.valueOf(2))
 
     /** The key both get, from everything said and the shared number; then the key the secret is sealed with. */
     private fun sealKey(sid: String, x: BigInteger, y: BigInteger, z: BigInteger, w: BigInteger): ByteArray {

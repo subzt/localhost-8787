@@ -1,5 +1,7 @@
 package dev.periy.bridge.server
 
+import dev.periy.bridge.util.*
+
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -45,7 +47,7 @@ object ClipWatch {
 
     fun ready(ctx: Context) = canReadLogs(ctx) && canOverlay(ctx)
 
-    val running: Boolean get() = process?.isAlive == true
+    val running: Boolean get() = process?.running() == true
 
     /** Starts watching, if allowed and not already watching. Call with Localhost 8787 on screen the first time. */
     @Synchronized

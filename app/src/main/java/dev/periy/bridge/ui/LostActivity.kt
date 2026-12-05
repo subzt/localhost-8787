@@ -1,5 +1,7 @@
 package dev.periy.bridge.ui
 
+import dev.periy.bridge.util.*
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -39,8 +41,7 @@ import dev.periy.bridge.server.FindCmd
 class LostActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
+        showOverLockScreen()
         val find = container.findMe
         setContent {
             val lost by find.lost.collectAsStateWithLifecycle()

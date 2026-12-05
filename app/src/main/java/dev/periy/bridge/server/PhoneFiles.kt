@@ -1,5 +1,7 @@
 package dev.periy.bridge.server
 
+import dev.periy.bridge.util.*
+
 import android.graphics.Bitmap
 import android.media.ThumbnailUtils
 import android.os.Build
@@ -93,8 +95,9 @@ class PhoneFiles {
         val mime = mimeOf(f.name)
         val bmp: Bitmap = runCatching {
             when {
-                mime.startsWith("image/") -> ThumbnailUtils.createImageThumbnail(f, Size(px, px), null)
-                mime.startsWith("video/") -> videoFrame(f, px) ?: ThumbnailUtils.createVideoThumbnail(f, Size(px, px), null)
+                mime.startsWith("image/") -> if (android.os.Build.VERSION.SDK_INT >= 29) ThumbnailUtils.createImageThumbnail(f, Size(px, px), null) else decodeScaled(f, px)
+                mime.startsWith("video/") -> videoFrame(f, px) ?: if (android.os.Build.VERSION.SDK_INT >= 29) ThumbnailUtils.createVideoThumbnail(f, Size(px, px), null)
+                    else @Suppress("DEPRECATION") scaleTo(ThumbnailUtils.createVideoThumbnail(f.path, android.provider.MediaStore.Video.Thumbnails.MINI_KIND), px)
                 else -> null
             }
         }.getOrNull() ?: return null
@@ -115,7 +118,8 @@ class PhoneFiles {
         return try {
             r.setDataSource(f.path)
             val ms = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-            r.getScaledFrameAtTime(ms * 1000 / 10, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, px, px)
+            if (android.os.Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(ms * 1000 / 10, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, px, px)
+            else scaleTo(r.getFrameAtTime(ms * 1000 / 10, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC), px)
         } catch (e: Exception) {
             null
         } finally {
@@ -130,6 +134,7 @@ class PhoneFiles {
      * phone's HEIC), which is fine for a list and useless for looking at.
      */
     fun viewImage(f: File, px: Int): ByteArray? {
+        if (android.os.Build.VERSION.SDK_INT < 28) return thumbnail(f, px, quality = 90)
         val bmp = runCatching {
             android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(f)) { dec, info, _ ->
                 val w = info.size.width; val h = info.size.height

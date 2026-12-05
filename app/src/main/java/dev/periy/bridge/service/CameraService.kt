@@ -1,5 +1,7 @@
 package dev.periy.bridge.service
 
+import dev.periy.bridge.util.*
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -36,9 +38,9 @@ class CameraService : Service() {
         if (intent?.action == STOP) { cams.set(CamSet(on = false)); stopSelf(); return START_NOT_STICKY }
         val nm = getSystemService(NotificationManager::class.java)
         // Android requires it while the camera runs: folded away, no icon, never a sound.
-        nm?.createNotificationChannel(NotificationChannel(CHANNEL, "Camera mode", NotificationManager.IMPORTANCE_MIN).apply {
+        nm?.putChannel(CHANNEL, "Camera mode", NotificationManager.IMPORTANCE_MIN) {
             description = "While this phone is a camera for your other devices."
-        })
+        }
         val stop = PendingIntent.getService(this, 8520, Intent(this, CameraService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         val open = PendingIntent.getActivity(this, 8521, Intent(this, dev.periy.bridge.ui.CamerasActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(this, CHANNEL)
@@ -56,13 +58,13 @@ class CameraService : Service() {
         } catch (e: Exception) {
             Log.i(TAG, "Not allowed from the background: ${e.message}")
             runCatching { ServiceCompat.startForeground(this, ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            leaveForeground(true)
             stopSelf()
             cams.serviceRefused()
             return START_NOT_STICKY
         }
         cams.serviceUp()
-        scope.launch { cams.state.collect { if (!it.on) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() } } }
+        scope.launch { cams.state.collect { if (!it.on) { leaveForeground(true); stopSelf() } } }
         return START_NOT_STICKY
     }
 

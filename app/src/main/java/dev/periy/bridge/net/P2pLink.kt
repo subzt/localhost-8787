@@ -40,6 +40,7 @@ class P2pLink(ctx: Context) {
     /** [band] is one of WifiP2pConfig.GROUP_OWNER_BAND_*. Returns the group, or an error text. */
     @SuppressLint("MissingPermission")
     suspend fun start(band: Int, freqMhz: Int = 0): Pair<Info?, String?> {
+        if (android.os.Build.VERSION.SDK_INT < 29) return null to "Wi-Fi Direct groups need Android 10 or newer"
         val m = mgr ?: return null to "No Wi-Fi Direct on this phone"
         val ch = channel ?: return null to "Wi-Fi Direct would not start"
         stop()

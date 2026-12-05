@@ -44,7 +44,8 @@ class ScreenshotWatcher(
     private val grab = Runnable { runCatching { check() }.onFailure { Log.w(TAG, "screenshot", it) } }
 
     fun start() {
-        handler.post { lastId = newest()?.id ?: -1L }
+        // Android 9 and older refuse the query outright (rather than answer empty) until photos are allowed.
+        handler.post { lastId = runCatching { newest()?.id }.getOrNull() ?: -1L }
         runCatching {
             ctx.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
         }
@@ -61,15 +62,20 @@ class ScreenshotWatcher(
     private fun newest(): Shot? {
         val cols = arrayOf(
             MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.MIME_TYPE,
-            MediaStore.Images.Media.SIZE, MediaStore.Images.Media.IS_PENDING, MediaStore.Images.Media.DATE_ADDED,
+            MediaStore.Images.Media.SIZE,
+            // Android 10 has "pending" (still being written) and folder columns; before it, the full path.
+            if (android.os.Build.VERSION.SDK_INT >= 29) MediaStore.Images.Media.IS_PENDING else MediaStore.Images.Media.SIZE,
+            MediaStore.Images.Media.DATE_ADDED,
         )
-        val where = "(${MediaStore.Images.Media.RELATIVE_PATH} LIKE ? OR ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?)"
+        @Suppress("DEPRECATION")
+        val folder = if (android.os.Build.VERSION.SDK_INT >= 29) MediaStore.Images.Media.RELATIVE_PATH else MediaStore.Images.Media.DATA
+        val where = "($folder LIKE ? OR ${MediaStore.Images.Media.DISPLAY_NAME} LIKE ?)"
         val args = arrayOf("%Screenshot%", "Screenshot%")
         return ctx.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cols, where, args, "${MediaStore.Images.Media._ID} DESC",
         )?.use { c ->
             if (!c.moveToFirst()) null
-            else Shot(c.getLong(0), c.getString(1).orEmpty(), c.getString(2) ?: "image/png", c.getLong(3), c.getInt(4) == 1, c.getLong(5))
+            else Shot(c.getLong(0), c.getString(1).orEmpty(), c.getString(2) ?: "image/png", c.getLong(3), android.os.Build.VERSION.SDK_INT >= 29 && c.getInt(4) == 1, c.getLong(5))
         }
     }
 

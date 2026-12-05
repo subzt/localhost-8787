@@ -1,5 +1,7 @@
 package dev.periy.bridge.ui
 
+import dev.periy.bridge.util.*
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -188,7 +190,7 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(EXTRA_CHAT)?.let { openChat.value = it; intent.removeExtra(EXTRA_CHAT) }
         // A call: shown over the lock screen too, and answered when that was the button pressed.
         intent.getStringExtra(EXTRA_CALL)?.let { what ->
-            setShowWhenLocked(true); setTurnScreenOn(true)
+            showOverLockScreen()
             if (what == "answer") answerCall.value = true
             intent.removeExtra(EXTRA_CALL)
         }

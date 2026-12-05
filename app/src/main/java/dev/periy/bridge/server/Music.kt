@@ -1,5 +1,7 @@
 package dev.periy.bridge.server
 
+import dev.periy.bridge.util.*
+
 import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -436,12 +438,10 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
         val size = Size(COVER_PX, COVER_PX)
         val first = tracks().firstOrNull { it.albumId == albumId.toString() }
         val bmp: Bitmap? = runCatching {
-            resolver.loadThumbnail(
-                ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId), size, null,
-            )
+            resolver.thumbnail(ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId), size)
         }.getOrNull() ?: first?.let { t ->
             // Some albums have no album-level art; the embedded cover of a track still works.
-            runCatching { resolver.loadThumbnail(uri(t.id), size, null) }.getOrNull()
+            runCatching { resolver.thumbnail(uri(t.id), size) }.getOrNull()
         } ?: first?.let { folderCover(it.id) }
         val bytes = bmp?.let {
             ByteArrayOutputStream().use { out ->
@@ -486,8 +486,8 @@ class MusicLibrary(ctx: Context, lookupOnline: () -> Boolean = { true }) {
         val size = Size(px, px)
         val first = tracks().firstOrNull { it.albumId == albumId.toString() }
         return runCatching {
-            resolver.loadThumbnail(ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId), size, null)
-        }.getOrNull() ?: first?.let { t -> runCatching { resolver.loadThumbnail(uri(t.id), size, null) }.getOrNull() }
+            resolver.thumbnail(ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId), size)
+        }.getOrNull() ?: first?.let { t -> runCatching { resolver.thumbnail(uri(t.id), size) }.getOrNull() }
             ?: cover(albumId)?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
     }
 

@@ -1,5 +1,7 @@
 package dev.periy.bridge.ui
 
+import dev.periy.bridge.util.*
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -49,8 +51,7 @@ import kotlinx.coroutines.delay
 class AlarmActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
+        showOverLockScreen()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val c = container
         val id = intent.getIntExtra(Alarms.EXTRA_ID, 0)

@@ -1,5 +1,7 @@
 package dev.periy.bridge.music
 
+import dev.periy.bridge.util.*
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -88,7 +90,7 @@ class MusicService : Service() {
         scope.cancel()
         session.isActive = false
         session.release()
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        leaveForeground(true)
         super.onDestroy()
     }
 
@@ -122,21 +124,21 @@ class MusicService : Service() {
         if (s.playing) goForeground(n)
         else {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, n)
-            if (foreground) { stopForeground(STOP_FOREGROUND_DETACH); foreground = false }
+            if (foreground) { leaveForeground(false); foreground = false }
         }
     }
 
     private fun goForeground(n: Notification) {
         // Resumed from the lock screen or a headset, Android allows it; should a phone refuse,
         // the music still plays and the notification still shows, only without the guarantee.
-        runCatching { startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) }
+        runCatching { startInForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) }
             .onSuccess { foreground = true }
             .onFailure { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, n) }
     }
 
     private fun build(s: PhonePlayer.State): Notification {
         val t = s.current
-        return Notification.Builder(this, CHANNEL_ID)
+        return notificationBuilder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(t?.title ?: "Music")
             .setContentText(t?.let { it.artist + " · " + it.album } ?: "")
@@ -186,13 +188,10 @@ class MusicService : Service() {
 
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.channel_music_name), NotificationManager.IMPORTANCE_LOW).apply {
-                description = getString(R.string.channel_music_desc)
-                setShowBadge(false)
-            }
-        )
+        nm.ensureChannel(CHANNEL_ID, getString(R.string.channel_music_name), NotificationManager.IMPORTANCE_LOW) {
+            description = getString(R.string.channel_music_desc)
+            setShowBadge(false)
+        }
     }
 
     companion object {
@@ -209,7 +208,7 @@ class MusicService : Service() {
         /** Started as playing starts; it goes by itself when the queue does. */
         fun ensure(ctx: Context) {
             if (running) return
-            runCatching { ctx.startForegroundService(Intent(ctx, MusicService::class.java)) }
+            runCatching { ctx.startServiceInForeground(Intent(ctx, MusicService::class.java)) }
         }
     }
 }

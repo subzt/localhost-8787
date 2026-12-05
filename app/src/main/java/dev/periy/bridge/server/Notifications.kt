@@ -125,10 +125,11 @@ object Notifs {
             @Suppress("DEPRECATION")
             Notification.MessagingStyle.Message.getMessagesFromBundleArray(e.getParcelableArray(Notification.EXTRA_MESSAGES))
         }.getOrNull().orEmpty() else emptyList()
-        if (msgs.isNotEmpty()) {
+        if (msgs.isNotEmpty() && android.os.Build.VERSION.SDK_INT >= 24) {
             val group = e.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)
             return msgs.takeLast(4).joinToString("\n") { m ->
-                val who = m.senderPerson?.name ?: m.sender
+                @Suppress("DEPRECATION")
+                val who = (if (android.os.Build.VERSION.SDK_INT >= 28) m.senderPerson?.name else null) ?: m.sender
                 (if (group && who != null) "$who: " else "") + (m.text ?: "")
             }
         }

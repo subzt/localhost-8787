@@ -1,5 +1,7 @@
 package dev.periy.bridge.service
 
+import dev.periy.bridge.util.*
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -65,7 +67,7 @@ class BridgeService : Service() {
         createChannel()
         // Notification access can be allowed yet not running (after an update, or once HyperOS has
         // stopped it); ask Android to start it again so the laptop gets the phone's notifications.
-        if (dev.periy.bridge.server.Notifs.service == null) runCatching {
+        if ((dev.periy.bridge.server.Notifs.service == null) && android.os.Build.VERSION.SDK_INT >= 24) runCatching {
             android.service.notification.NotificationListenerService.requestRebind(
                 android.content.ComponentName(this, dev.periy.bridge.server.NotifyListener::class.java)
             )
@@ -134,7 +136,7 @@ class BridgeService : Service() {
                     watchScreenshots()
                     // After an update Android does not always reconnect the notification
                     // listener by itself; asking costs nothing when it already is.
-                    if (!dev.periy.bridge.server.Notifs.connected) runCatching {
+                    if ((!dev.periy.bridge.server.Notifs.connected) && android.os.Build.VERSION.SDK_INT >= 24) runCatching {
                         android.service.notification.NotificationListenerService.requestRebind(
                             android.content.ComponentName(applicationContext, dev.periy.bridge.server.NotifyListener::class.java)
                         )
@@ -211,18 +213,13 @@ class BridgeService : Service() {
 
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.channel_server_name),
-            // MIN: Android requires it while the server runs; folded away, no icon, never a sound.
-            NotificationManager.IMPORTANCE_MIN,
-        ).apply {
+        // MIN: Android requires it while the server runs; folded away, no icon, never a sound.
+        nm.putChannel(CHANNEL_ID, getString(R.string.channel_server_name), NotificationManager.IMPORTANCE_MIN) {
             description = getString(R.string.channel_server_desc)
             setShowBadge(false)
         }
-        nm.createNotificationChannel(channel)
         // Notifications of earlier versions this one no longer posts, or posts quieter: gone.
-        OLD_CHANNELS.forEach { runCatching { nm.deleteNotificationChannel(it) } }
+        OLD_CHANNELS.forEach { runCatching { nm.removeChannel(it) } }
     }
 
     private fun buildNotification(): Notification {
@@ -369,7 +366,7 @@ class BridgeService : Service() {
 
         fun start(ctx: Context) {
             val intent = Intent(ctx, BridgeService::class.java)
-            ctx.startForegroundService(intent)
+            ctx.startServiceInForeground(intent)
         }
 
         fun stop(ctx: Context) {

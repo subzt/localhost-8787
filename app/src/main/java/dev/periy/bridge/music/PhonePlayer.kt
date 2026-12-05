@@ -112,10 +112,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
 
     /** Paused by a call or another app for a moment: carry on when it gives the sound back. */
     private var resumeOnGain = false
-    private val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(attrs)
-        .setWillPauseWhenDucked(false)
-        .setOnAudioFocusChangeListener({ change ->
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
             when (change) {
                 AudioManager.AUDIOFOCUS_LOSS -> { resumeOnGain = false; pause() }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { if (_state.value.playing) { resumeOnGain = true; pause(keepFocus = true) } }
@@ -125,8 +122,15 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
                     if (resumeOnGain) { resumeOnGain = false; resume() }
                 }
             }
-        }, main)
-        .build()
+        }
+    /** Android 8 and later ask for focus with a request; Android 6 and 7 with the listener alone. */
+    private val focusRequest: AudioFocusRequest? = if (android.os.Build.VERSION.SDK_INT >= 26)
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(attrs)
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener(focusListener, main)
+            .build()
+    else null
     private var hasFocus = false
     private var ducked = false
 
@@ -227,7 +231,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
     fun seekTo(ms: Long) {
         val s = _state.value
         val target = if (s.durationMs > 0) ms.coerceIn(0, s.durationMs) else ms.coerceAtLeast(0)
-        if (prepared) runCatching { mp?.seekTo(target, MediaPlayer.SEEK_CLOSEST) }
+        if (prepared) runCatching { mp?.seekClosest(target) }
         else pendingSeek = target
         set { it.copy(positionMs = target, at = now()) }
     }
@@ -511,7 +515,7 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
     private fun onReady(t: TrackDto) {
         val p = mp ?: return
         val dur = runCatching { p.duration.toLong() }.getOrDefault(0L).takeIf { it > 0 } ?: t.durationMs
-        if (pendingSeek > 0) { runCatching { p.seekTo(pendingSeek, MediaPlayer.SEEK_CLOSEST) }; pendingSeek = -1 }
+        if (pendingSeek > 0) { runCatching { p.seekClosest(pendingSeek) }; pendingSeek = -1 }
         applyVolume()
         if (wantPlay && gainFocus()) {
             runCatching { p.start() }
@@ -664,13 +668,19 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
         registerNoisy()
         MusicService.ensure(app)
         if (hasFocus) return true
-        hasFocus = audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        val req = focusRequest
+        @Suppress("DEPRECATION")
+        val result = if (req != null && android.os.Build.VERSION.SDK_INT >= 26) audio.requestAudioFocus(req)
+            else audio.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+        hasFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
         return hasFocus
     }
 
     private fun dropFocus() {
         if (!hasFocus) return
-        audio.abandonAudioFocusRequest(focusRequest)
+        val req = focusRequest
+        @Suppress("DEPRECATION")
+        if (req != null && android.os.Build.VERSION.SDK_INT >= 26) audio.abandonAudioFocusRequest(req) else audio.abandonAudioFocus(focusListener)
         hasFocus = false
     }
 
@@ -744,4 +754,9 @@ class PhonePlayer(ctx: Context, private val music: MusicLibrary) {
         const val PITCH_MIN = 0.25f
         const val PITCH_MAX = 2f
     }
+}
+
+/** The exact moment from Android 8; the nearest moment the file allows before it. */
+private fun MediaPlayer.seekClosest(ms: Long) {
+    if (android.os.Build.VERSION.SDK_INT >= 26) seekTo(ms, MediaPlayer.SEEK_CLOSEST) else seekTo(ms.toInt())
 }

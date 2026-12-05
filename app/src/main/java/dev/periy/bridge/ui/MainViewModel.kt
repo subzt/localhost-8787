@@ -114,7 +114,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        runCatching { connectivity?.registerDefaultNetworkCallback(networkCallback) }
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 24) connectivity?.registerDefaultNetworkCallback(networkCallback)
+            else connectivity?.registerNetworkCallback(android.net.NetworkRequest.Builder().build(), networkCallback)
+        }
         // A protected system broadcast: only Android can send it, so exporting is harmless.
         runCatching {
             ContextCompat.registerReceiver(

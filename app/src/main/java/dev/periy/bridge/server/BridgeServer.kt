@@ -1,5 +1,7 @@
 package dev.periy.bridge.server
 
+import dev.periy.bridge.util.*
+
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -1430,7 +1432,7 @@ class BridgeServer(
         // A viewer's voice, out of the camera phone's speaker: 16 kHz mono 16-bit, a piece at a time.
         post("/api/cams/talk") {
             val me = call.device() ?: return@post
-            val pcm = withContext(Dispatchers.IO) { call.receiveChannel().toInputStream().use { it.readNBytes(256 * 1024) } }
+            val pcm = withContext(Dispatchers.IO) { call.receiveChannel().toInputStream().use { it.readUpTo(256 * 1024) } }
             val to = call.request.queryParameters["peer"]
             if (to == null) { cameras().talk(pcm); call.respond(ApiResult(true)); return@post }
             if (peers.byDevice(me.id) != null) { call.respond(HttpStatusCode.Forbidden, ApiResult(false, "Only this phone's own camera")); return@post }
@@ -2250,7 +2252,7 @@ class BridgeServer(
             // For another laptop's page (laptopRoutes): handed to its request, not the phone's view.
             val view = call.request.queryParameters["v"]?.let { DisplayFeed.views[it] }
             if (view != null) {
-                val done = java.util.concurrent.CompletableFuture<Unit>()
+                val done = dev.periy.bridge.util.Done()
                 withContext(Dispatchers.IO) {
                     view.put(DisplayFeed.Feed(call.receiveStream(), done, call.request.queryParameters["s"].orEmpty(), true))
                     runCatching { done.get() }
@@ -2262,7 +2264,7 @@ class BridgeServer(
                 call.respond(HttpStatusCode.Conflict, ApiResult(false, "The screen view is not open on the phone"))
                 return@post
             }
-            val done = java.util.concurrent.CompletableFuture<Unit>()
+            val done = dev.periy.bridge.util.Done()
             withContext(Dispatchers.IO) {
                 val framed = call.request.headers[HttpHeaders.ContentType]?.startsWith("video/h264-frames") == true
                 DisplayFeed.feeds.put(DisplayFeed.Feed(call.receiveStream(), done, call.request.queryParameters["s"].orEmpty(), framed))

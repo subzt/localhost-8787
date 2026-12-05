@@ -1,5 +1,7 @@
 package dev.periy.bridge.ui
 
+import dev.periy.bridge.util.*
+
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -28,8 +30,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class CamWakeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
+        showOverLockScreen()
         val cams = container.cameras
         cams.woke()
         setContent {
@@ -39,7 +40,7 @@ class CamWakeActivity : ComponentActivity() {
         }
         // Started once this is on screen: Android counts the app as in front from then.
         Handler(Looper.getMainLooper()).postDelayed({
-            runCatching { startForegroundService(Intent(this, dev.periy.bridge.service.CameraService::class.java)) }
+            runCatching { startServiceInForeground(Intent(this, dev.periy.bridge.service.CameraService::class.java)) }
         }, 300)
         lifecycleScope.launch {
             withTimeoutOrNull(8_000) { cams.state.first { it.running || !it.on || it.error.isNotEmpty() } }

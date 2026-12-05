@@ -69,6 +69,11 @@
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- Android 6 to 9: saving received files and artist pictures into shared storage. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <!-- Find my phone: it vibrates as well as rings. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Browsing the phone's storage from the laptop page (read-only). Android 11+ grants it
          only through its own "All files access" screen, which the owner opens from Settings.

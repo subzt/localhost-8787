@@ -371,7 +371,7 @@ class Storage(private val ctx: Context, private val prefs: Prefs) {
             }.getOrNull() ?: doc
 
             uri = runCatching {
-                DocumentsContract.moveDocument(resolver, uri, parent, root)
+                if (android.os.Build.VERSION.SDK_INT >= 24) DocumentsContract.moveDocument(resolver, uri, parent, root) else null
             }.getOrNull() ?: run {
                 Log.w(TAG, "moveDocument unsupported here; copying out of the staging folder")
                 val copied = copyDocInto(uri, root, target, mime)
@@ -549,6 +549,8 @@ class Storage(private val ctx: Context, private val prefs: Prefs) {
             MediaScannerConnection.scanFile(ctx, arrayOf(path), arrayOf(entry.mime), null)
             return
         }
+        // Below Android 10 there is no pending-insert into the gallery; the file stays where it is.
+        if (android.os.Build.VERSION.SDK_INT < 29) return
         if (entry.size > MEDIASTORE_COPY_LIMIT) {
             Log.w(TAG, "No filesystem path for ${entry.name} and too large to duplicate; not indexing")
             return

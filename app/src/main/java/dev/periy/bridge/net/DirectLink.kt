@@ -117,6 +117,7 @@ class DirectLink(ctx: Context) {
         }
         forLaptop = laptop
         val wm = wifi ?: run { set(State.Failed("This phone has no Wi-Fi")); return }
+        if (android.os.Build.VERSION.SDK_INT < 26) { set(State.Failed("A direct link needs Android 8 or newer")); return }
         set(State.Starting)
         val callback = object : WifiManager.LocalOnlyHotspotCallback() {
             override fun onStarted(r: WifiManager.LocalOnlyHotspotReservation) {
@@ -217,6 +218,7 @@ class DirectLink(ctx: Context) {
      * go with [Joined.close]. Null if it could not connect within [timeoutMs].
      */
     suspend fun join(target: Info, timeoutMs: Long = 45_000): Joined? {
+        if (android.os.Build.VERSION.SDK_INT < 29) return null
         val cm = app.getSystemService(ConnectivityManager::class.java) ?: return null
         val spec = WifiNetworkSpecifier.Builder().setSsid(target.ssid).apply {
             if (target.security == "WPA3") setWpa3Passphrase(target.passphrase) else setWpa2Passphrase(target.passphrase)

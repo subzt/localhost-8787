@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
@@ -14,7 +14,7 @@ android {
         applicationId = "dev.periy.bridge"
         // 29 = Android 10. Below this, scoped storage / SAF behaviour diverges enough
         // that the storage layer would need a second implementation.
-        minSdk = 29
+        minSdk = 23
         targetSdk = 36
         // WebRTC carries native code for each kind of processor; only 64-bit ARM, which every
         // phone this app is for has, keeps the app about 10 MB larger instead of 40.

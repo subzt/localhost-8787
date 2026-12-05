@@ -107,6 +107,7 @@ class ClipShareActivity : Activity() {
 }
 
 /** The quick-settings tile: one tap from the shade sends what you just copied. */
+@androidx.annotation.RequiresApi(24)
 class ClipTileService : TileService() {
     override fun onStartListening() {
         qsTile?.apply {

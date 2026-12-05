@@ -47,6 +47,7 @@ class HandoffActivity : Activity() {
 }
 
 /** The Handoff tile: whatever the laptop is showing or playing, carried on here. */
+@androidx.annotation.RequiresApi(24)
 class HandoffTileService : TileService() {
     override fun onClick() {
         super.onClick()

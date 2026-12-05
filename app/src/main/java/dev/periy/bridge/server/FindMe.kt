@@ -68,7 +68,7 @@ class FindMe(ctx: Context) {
             val am = app.getSystemService(AudioManager::class.java)
             if (volumeWas >= 0) runCatching { am.setStreamVolume(AudioManager.STREAM_ALARM, volumeWas, 0) }
             volumeWas = -1
-            runCatching { app.getSystemService(VibratorManager::class.java).defaultVibrator.cancel() }
+            runCatching { vibrator().cancel() }
             _ringing.value = false
             return
         }
@@ -89,8 +89,9 @@ class FindMe(ctx: Context) {
             }
         }.getOrNull()
         runCatching {
-            app.getSystemService(VibratorManager::class.java).defaultVibrator
-                .vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 400), 0))
+            val pattern = longArrayOf(0, 700, 400)
+            if (android.os.Build.VERSION.SDK_INT >= 26) vibrator().vibrate(VibrationEffect.createWaveform(pattern, 0))
+            else @Suppress("DEPRECATION") vibrator().vibrate(pattern, 0)
         }
         _ringing.value = true
         main.postDelayed({ ring(false) }, RING_MS)
@@ -112,4 +113,10 @@ class FindMe(ctx: Context) {
     companion object {
         private const val RING_MS = 120_000L
     }
+
+    @Suppress("DEPRECATION")
+    private fun vibrator(): android.os.Vibrator =
+        if (android.os.Build.VERSION.SDK_INT >= 31) app.getSystemService(VibratorManager::class.java).defaultVibrator
+        else app.getSystemService(android.os.Vibrator::class.java)
 }
+
